@@ -1,0 +1,11 @@
+{
+  "hostVersion": "1.0.0-alpha",
+  "platform": "x64",
+  "pluginAbi": 1,
+  "pythonSdk": 1,
+  "javaScriptSdk": 1,
+  "pythonMinimum": "3.10",
+  "package": "ArcaneNexusPluginSDK",
+  "version": "1.0.0-alpha",
+  "protocolVersion": "1.0"
+}

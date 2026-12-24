@@ -1,0 +1,4 @@
+{
+  "id":"example.routes.python","name":"渲染队列 · Python","version":"1.0.0-alpha",
+  "runtime":"python","module":"main.py","sdkVersion":1,"platforms":["Windows"]
+}

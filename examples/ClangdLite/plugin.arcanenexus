@@ -1,0 +1,23 @@
+{
+    "id": "example.clangdlite",
+    "name": "Clangd Lite",
+    "category": "开发工具",
+    "author": "ArcaneNexus",
+    "version": "1.0.0-alpha",
+    "description": "示例语言服务。用单工作线程的 clangd 处理 C/C++，适合限制后台索引负载。",
+    "usage": "将可信的 clangd.exe 所在目录加入用户 PATH，重新启动应用并启用插件。停用后恢复内置提供方。",
+    "runtime": "python",
+    "sdkVersion": 1,
+    "platforms": ["Windows"],
+    "module": "main.py",
+    "languageServers": [
+        {
+            "id": "cpp",
+            "languages": ["c", "cpp"],
+            "extensions": [".c", ".cpp", ".h", ".hpp", ".cc", ".cxx"],
+            "command": "clangd",
+            "args": ["--background-index", "-j=1", "--enable-config=false", "--log=error"],
+            "transport": "stdio"
+        }
+    ]
+}

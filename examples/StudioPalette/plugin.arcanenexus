@@ -1,0 +1,10 @@
+{
+    "id": "example.studio.palette",
+    "name": "Studio Palette",
+    "description": "Sample a raw RGBA frame and adjust RGB gains. Public application objects only.",
+    "version": "1.0.0-alpha",
+    "runtime": "python",
+    "sdkVersion": 1,
+    "platforms": ["Windows", "HarmonyOS"],
+    "module": "main.py"
+}

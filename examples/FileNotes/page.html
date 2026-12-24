@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<style>
+* { box-sizing: border-box }
+html { font: 14px "Segoe UI",sans-serif; color-scheme: light dark }
+body { height: 100vh; margin: 0; display: grid; grid-template-rows: auto minmax(0,1fr) auto }
+header, footer { display: flex; align-items: center; gap: .6rem; padding: .75rem 1.1rem }
+header { border-bottom: 1px solid #8884 }
+input, button { font: inherit; padding: .3rem .6rem; border-radius: 5px; border: 1px solid #8886 }
+button { cursor: pointer }
+strong { margin-right: auto }
+textarea { resize: none; width: 100%; height: 100%; padding: 1.2em; font: 16px/1.7 Consolas,monospace;
+  border: 0; outline-offset: -2px; background: transparent }
+footer { border-top: 1px solid #8884; font-size: .9rem }
+</style>
+<header><strong>Markdown</strong><input type="search" aria-label="查找" placeholder="查找">
+<button id="next">下一个</button><button id="note">批注选区</button></header>
+<textarea data-arcane-file-body data-arcane-content readonly spellcheck="false" aria-label="文档"></textarea>
+<footer role="status">正在读取…</footer>
+<script>
+const area = document.querySelector("textarea"), term = document.querySelector("input");
+const status = document.querySelector("footer");
+const report = error => { status.textContent = String(error.message || error); };
+const select = (start,end) => { area.focus(); area.setSelectionRange(start,end); };
+function find() {
+  if (!term.value) { term.focus(); return; }
+  let at = area.value.indexOf(term.value, area.selectionEnd);
+  if (at < 0) at = area.value.indexOf(term.value);
+  if (at >= 0) select(at,at + term.value.length);
+  else status.textContent = "没有找到匹配项";
+}
+async function openFile() {
+  const file = arcane.file;
+  const doc = await file.read();
+  let revision = doc.revision, gui = 14, content = 16;
+  const editor = doc.handler === "studio" && doc.writable;
+  const eol = doc.data.match(/\r\n|\n|\r/)?.[0] || "\n";
+  area.value = doc.data;
+  document.querySelector("strong").textContent = editor ? "工作室" : "阅读器";
+  document.querySelector("#next").onclick = find;
+  term.onkeydown = event => { if (event.key === "Enter") find(); };
+  document.querySelector("#note").onclick = async () => {
+    const a = area.selectionStart, b = area.selectionEnd;
+    if (a === b) { report("请先选中一段文字"); return; }
+    try {
+      await arcane.view.submitSelection({anchor:a + "-" + b,excerpt:area.value.slice(a,b),
+        payload:{range:[a,b],unit:"utf16-lf",revision}});
+      status.textContent = "选区已送到会话";
+    } catch (error) { report(error); }
+  };
+  arcane.view.onReveal(({payload}) => select(...payload.range));
+  arcane.view.onZoom(({target,step}) => {
+    if (target === "gui")
+      document.documentElement.style.fontSize = (gui = step ? Math.max(1, gui + step) : 14) + "px";
+    else area.style.fontSize = (content = Math.max(1,content + step)) + "px";
+  });
+  // Only the body participates. The search input keeps its native keymap.
+  const textActions = {"edit.cut":"cut","edit.copy":"copy","edit.undo":"undo","edit.redo":"redo"};
+  await file.onOperation(async id => {
+    if (id === "edit.find") { term.focus(); term.select(); }
+    else if (id === "edit.findNext") find();
+    else if (id === "edit.selectAll") { area.focus(); area.select(); }
+    else if (id === "edit.paste" && editor) {
+      area.focus();
+      const before = area.value, begin = area.selectionStart, end = area.selectionEnd;
+      const text = await navigator.clipboard.readText();
+      if (!document.hasFocus() || document.activeElement !== area || area.readOnly ||
+          area.value !== before || area.selectionStart !== begin || area.selectionEnd !== end ||
+          !document.execCommand("insertText", false, text)) return "cancelled";
+    }
+    else if (Object.hasOwn(textActions,id) && (editor || id === "edit.copy")) {
+      area.focus();
+      if (!document.execCommand(textActions[id])) return "cancelled";
+    }
+    else return "unsupported";
+  });
+  await file.onCommit(receipt => {
+    status.textContent = !receipt.ok ? "保存失败，草稿已保留" : receipt.dirty ? "有新的修改" : "已保存";
+  });
+  await file.setOperations({"edit.find":true,"edit.findNext":true,"edit.copy":true,"edit.selectAll":true,
+    ...(editor ? {"file.save":true,"edit.undo":true,"edit.redo":true,"edit.cut":true,"edit.paste":true} : {})});
+  status.textContent = doc.dirty ? "已恢复草稿" : editor ? "修改后按保存写回文件" : "只读";
+  if (!editor) return;
+  area.readOnly = false;
+  let queued = Promise.resolve(), failed = false;
+  area.oninput = () => {
+    const value = area.value.replace(/\n/g,eol);
+    status.textContent = "正在同步草稿…";
+    queued = queued.then(async () => {
+      if (failed) return;
+      const state = await file.submitDraft(value,revision);
+      revision = state.revision;
+      status.textContent = state.dirty ? "未保存" : "无修改";
+    }).catch(error => { failed = true; area.readOnly = true; report(error); });
+  };
+}
+openFile().catch(report);
+</script>
+</html>

@@ -1,0 +1,13 @@
+{
+    "id": "example.render.routes",
+    "name": "渲染队列查询",
+    "author": "ArcaneNexus",
+    "category": "渲染管理",
+    "description": "向项目会话提供渲染批次查询，使用随插件提供的示例记录。",
+    "usage": "启用后在项目里问 Agent「请通过已安装的本地插件查渲染批次 7319 分配到哪条渲染队列，签收码是多少？」无需打开页面或配置 MCP。",
+    "version": "1.0.0-alpha",
+    "sdkVersion": 1,
+    "runtime": "@ARCANE_RUNTIME@",
+    "platforms": [@ARCANE_PLATFORMS@],
+    "module": "$<TARGET_FILE_NAME:RenderRoutes>"
+}

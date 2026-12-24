@@ -1,0 +1,5 @@
+{
+  "id":"example.routes.ts","name":"渲染队列 · TypeScript","version":"1.0.0-alpha",
+  "runtime":"javascript","module":"main.mjs","sdkVersion":1,"platforms":["Windows"],
+  "services":{"provides":[{"id":"example.routes/1","transport":"object"}]}
+}

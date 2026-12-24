@@ -1,6 +1,6 @@
 # 如何标明来源与发布者
 
-ArcaneNexus 插件 SDK 的官方仓库是 `github.com/MrZhaoWeiJie/ArcaneNexus-SDK`。Windows 工作台单独分发。SDK 的[许可](LICENSE)涵盖本仓库里的自有代码、接口声明、示例和文档。工作台程序、品牌标识和第三方软件各有自己的权利归属。
+ArcaneNexus 插件 SDK 的官方仓库是 `github.com/MrZhaoWeiJie/ArcaneNexus-SDK`。Windows 工作台单独分发。SDK 的[许可](LICENSE)涵盖本仓库里的自有代码、接口声明、示例和文档。界面截图用于演示工作台功能。工作台程序、品牌标识和第三方软件各有自己的权利归属。
 
 ## 发布自己的插件
 

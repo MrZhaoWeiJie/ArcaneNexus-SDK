@@ -1,8 +1,49 @@
-# ArcaneNexus 插件 SDK
+# ArcaneNexus · Windows 工作台与插件 SDK
 
-**Windows x64　·　Alpha 1.0　·　[示例目录](examples/README.md)　·　[开发指南](docs/StableAPI.md)　·　[MITNC-1.0](LICENSE)**
+**[下载 Windows x64 Alpha 1.0](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases)　·　[官网](https://arcanenexus.cn/)　·　[插件示例](examples/README.md)　·　[开发指南](docs/StableAPI.md)　·　[MITNC-1.0](LICENSE)**
 
-用 Python 做一个项目面板，用 C++ 添加工作台命令，或把自己的工具交给 Agent 调用。页面可以用 HTML 和 JavaScript，独立的后台插件也可以用 TypeScript。
+和 Agent 一起调试 Shader 和 3D 场景。想改画面里的某个细节，可以直接框选，连同批注一起送进会话。
+
+只想使用工作台时，从本仓库的 **Releases** 下载 `ArcaneNexus-1.0.0-alpha-Windows-x64-Setup.exe`。Source code 压缩包只含 SDK 和示例，桌面程序单独以安装包分发。
+
+## Shader 调试 · 同一帧看清改动
+
+![Windows 工作台在 Vulkan 画布运行星环 Shader](docs/screenshots/desktop-shader.webp)
+
+星环边缘太亮了？在参数面板里改辉光强度，或请 Agent 调整着色器公开的参数。固定画幅、时间和鼠标输入再取一帧，对比边缘的细节。固定条件取帧会保留当前播放位置。
+
+## 3D 调试 · 从不同角度检查光照
+
+![工作台在资源浏览器中打开分层的 GLB 模型](docs/screenshots/desktop-model.webp)
+
+在项目里直接打开 GLB 或 FBX 静态模型。环绕模型、改变主光方向，检查金属外壳的高光和发光层的位置。图中的模型有 32,520 个三角面，运行在 Windows 的 Vulkan 视口中。
+
+## 统一批注协议 · 让 Agent 知道你指的是哪里
+
+| 1　框出发光层 | 2　在会话草稿中查看批注 |
+| --- | --- |
+| ![图片里的选区](docs/screenshots/desktop-image.webp) | ![同一条批注出现在输入框里](docs/screenshots/desktop-note.webp) |
+
+> 保留这层暖色的高光，把右侧的溢光收窄一点。
+
+工作台在提交时记录来源、选区、版本与接收草稿。插件通过 JSON `payload` 描述所选对象，负责解释数据和定位。图片里的区域可以是矩形，[FileNotes](examples/FileNotes/page.html) 则用文本偏移量。下面是它的选区提交片段，`revision` 来自读取文件时返回的版本。
+
+```js
+const a = area.selectionStart, b = area.selectionEnd;
+if (a !== b) {
+  await arcane.view.submitSelection({
+    anchor: a + "-" + b,
+    excerpt: area.value.slice(a, b),
+    payload: { range: [a, b], unit: "utf16-lf", revision }
+  });
+}
+```
+
+例如，开发 3D 检查插件时，可以在 `payload` 中保存节点 ID 和命中位置。再为 Agent 提供按 ID 读取对象的工具，用 `onReveal` 在插件页定位到原对象。图中展示的是图片批注，3D 节点定位由接入的插件实现。
+
+## 给工作台加一个插件
+
+可以接入自己的渲染管线、文件查看器、素材质检工具或外部 CLI。C++、Python 和 TypeScript 都能提供 Agent 工具。页面可以使用 HTML 和 JavaScript，按需接入快捷键与插件设置。
 
 这个仓库包含插件开发工具、6 个公共头文件、9 个插件示例和 1 个独立 MCP 服务。无需桌面应用就能打包插件、运行离线测试。使用工作台交互时，请另行安装与 [SDKInfo.json](SDKInfo.json) 中 `hostVersion` 匹配的版本。接口协议为 1.0，清单的 `sdkVersion` 写整数 `1`。
 

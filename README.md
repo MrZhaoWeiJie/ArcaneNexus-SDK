@@ -6,15 +6,19 @@
 
 ## 平台与下载
 
+**GitHub 上的 Windows Alpha 1.0 是预发布测试版，参与测试完全自愿。** Microsoft Store 正在审核 Windows 版。商店版正式上架后，我们会在官网和本仓库提供下载链接。
+
 | 平台 | 当前状态 |
 | --- | --- |
-| Windows x64 | Alpha 1.0 已提交 Microsoft Store 认证。商店版上架后，官网会提供下载入口。 |
+| Windows x64 | Alpha 1.0 预发布测试版，Microsoft Store 审核中。 |
 | 鸿蒙 PC 版 | 正在制作中，暂未开放下载。 |
 | 鸿蒙平板版 | 正在制作中，暂未开放下载。 |
 
-Windows 独立安装包将在本仓库的 **Releases** 中提供。届时请选择 `ArcaneNexus-1.0.0-alpha-Windows-x64-Setup.exe`，并用同页的 `SHA256SUMS` 核对文件。
+自愿参加测试的用户可在 **Releases** 开放下载后选择 `ArcaneNexus-1.0.0-alpha-Windows-x64-Setup.exe`，并用同页的 `SHA256SUMS` 核对文件。
 
-GitHub 自动生成的 Source code 压缩包只含 SDK、文档和示例。
+独立安装程序尚未进行代码签名，Windows 可能提示未知发布者或阻止运行。GitHub 自动生成的 Source code 压缩包只含 SDK、文档和示例。
+
+本次 Windows x64 独立安装版与送审的 MSIX 1.0.4.0 共用同一套插件 SDK（`1.0.0-alpha`）。开发插件请使用本次发布配套的 SDK。WinUI 原生插件还需匹配原生 SDK 的 `SDKInfo.json` 中记录的接口版本和编译环境。
 
 ## 选择接入方式
 

@@ -1,8 +1,10 @@
-# ArcaneNexus · Windows 工作台与插件 SDK
+# 玄枢 ArcaneNexus · Windows AI 工作台与插件 SDK
 
 **[下载 Windows 预发布版和 SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases)　·　[官网](https://arcanenexus.cn/)　·　[插件示例](examples/README.md)　·　[开发指南](docs/StableAPI.md)　·　[MITNC-1.0](LICENSE)**
 
 **让你的工具与 AI Agent 协作。** ArcaneNexus 是一款可通过插件扩展的 Windows 原生 AI 工作台。把已有的 C++ 库、脚本或服务接进来，让用户选中一个对象，带着版本和批注交给 Agent。你的插件决定这个对象如何定位、读取和修改。
+
+**第一次使用**　用 `/createplugin` 描述你要的工具。下方有一条可直接发给 Agent 的需求、安装方法、7 个随附插件和 16 类扩展入口。中英文图文介绍见[官网](https://arcanenexus.cn/)的「功能」和「开发者」。
 
 ## 平台与下载
 
@@ -27,14 +29,140 @@
 
 本地工作区可以离线使用。工作台不附带模型账号或调用额度，API 费用由你选择的服务商另行计算。
 
-## 选择插件接入方式
+## 让 Agent 开发插件
 
-| 你已经有了什么 | 可以先做什么 | 参考示例 |
+在 Windows 工作台的项目主会话里，输入 **`/createplugin`**，空一格后写需求。也可以先输入 `/`，选择「开发工作台插件」。选中命令只会填入草稿，发送后才开始。
+
+**准备工作**　把同版基础 SDK 解压到可信项目中的 `SDK/`，确认能打开 [ProjectPulse](examples/ProjectPulse/) 示例。准备 Python 3.10 或更新版本，连接可用模型，启用内置工具。该命令需要「完全访问」工具权限，具体操作仍按审批设置执行。
+
+**第一条消息，开发和检查**
+
+```text
+/createplugin 参考 SDK/examples/ProjectPulse，用 Python 和 Web 做一个中英文文件统计页。从导航栏打开，按扩展名统计当前项目的文件，按 F8 刷新。只读项目文件，验证后打包到 build/FileStats.arcplugin，先不安装。
+```
+
+工作台会提示 Agent 阅读内置的 `arcane-plugin-development` 指南。Agent 在项目内使用配套 SDK 和本机工具编写、构建、检查插件。先看源代码、实际工具回执和输出文件。若缺少依赖，请先按报告补齐。仅装工作台并不包含完整的开发示例。
+
+**第二条消息，确认包已生成后再安装**
+
+```text
+/installplugin build/FileStats.arcplugin
+```
+
+这里用项目相对路径。初装默认停用。确认来源后，在「设置 → 插件管理」启用，打开统计页，新增一个测试文件再按 F8，核对计数和两种语言。停用后检查导航和快捷键是否撤回。
+
+已有脚本只需要给 Agent 调用时，先看 [ShotLedger](examples/ShotLedger/main.py)。只需要独立服务时，参考 [ShotDelivery](examples/ShotDelivery/) 和 `/createmcp`。上述斜杠命令属于 ArcaneNexus 工作台，在别的编程助手里可以直接提供 SDK 目录、示例和自然语言需求。
+
+## 工作台功能一览
+
+下面逐项介绍 Windows x64 Alpha 1.0 的入口与使用条件。点击分组展开。模型能力和费用按所选服务商的实际配置确定。
+
+<details>
+<summary><strong>项目、文件与会话</strong></summary>
+
+| 功能 | 用法和条件 |
+| --- | --- |
+| 项目与文件 | 从本地文件夹建立项目，在资源浏览器里查看项目文件和共享资源。右键选择本次打开方式，也能设为默认或把文件加入会话。 |
+| 标签页与多窗口 | 在同一工作区并排查看会话和文件。可以分离标签页、停靠面板，按页面调整界面和内容缩放。 |
+| 会话管理 | 区分全局和项目会话，搜索、置顶、分组、归档与恢复。可从已完成的对话轮次创建分支，保留原有讨论。也能编辑重发，或通过 Windows 分享对话文本。 |
+| 上下文与批注 | 用附件、@ 引用和批注指出具体内容。选区、来源及版本进入选定的草稿，发送前可以检查。支持回跳的插件可以带你回到原处。 |
+| 语音输入与引用 | 用麦克风听写草稿，或输入 @ 引用文件、文件夹、资产、会话和已连接的标签页。识别方式取决于语言和系统配置。 |
+
+</details>
+
+<details>
+<summary><strong>模型、Agent 与自动化</strong></summary>
+
+| 功能 | 用法和条件 |
+| --- | --- |
+| 模型连接 | 在设置中通过 ChatGPT 订阅授权连接 Codex，或填写自定义 API 的地址、协议和模型。可用模型、用量查询、推理等级、快速模式和持久模式取决于模型和服务商。 |
+| Agent 模板与工作规范 | 在设置中保存角色指令、工作规范、工具选择和权限上限。可用 `/createagent` 创建模板，用 `/createworkspec` 整理可复用的工作规范。 |
+| 任务委派与进度 | 让主会话把多项任务并行交给工作会话，按需指定模板、模型和可读文件。可查询进度、收取结果或请求停止。项目设置可控制会话间的请求方式。 |
+| 调用记录与文件差异 | 查看会话轨迹、模型请求、工具回执和上下文用量。会话详情列出本轮文件变化，有完整恢复记录且没有冲突时可以撤销。 |
+| 会话权限与执行 | 在输入区选择权限范围。Agent 可在许可范围内检索、读取或编辑项目文件、执行命令。任务运行时可以补充引导或打断。 |
+| 脚本和终端 | 右键运行项目里的 Python 脚本，传入 JSON 参数，查看输出或停止。在项目会话中可按权限使用本机 Shell，配置 SSH 后也能运行非交互式远程命令。 |
+| 图像生成与编辑 | 在项目中配置受支持的 OpenAI 官方图像 API，开启「作为工具」，Agent 可按描述生成图片或用授权的 PNG 参考图编辑。需要单独的 API 配置和额度。 |
+| Skills 与 MCP | 用 `/createskill` 保存常用步骤，用 `/installskill` 安装已有 Skill。用 `/createmcp` 开发工具服务，用 `/installmcp` 登记已有服务。在 MCP 管理里验证连接，查看工具、资源和提示模板。外部服务可能需要另行授权。 |
+
+</details>
+
+<details>
+<summary><strong>插件、设置与权限</strong></summary>
+
+| 功能 | 用法和条件 |
+| --- | --- |
+| 让 Agent 开发插件 | 在项目主会话发送 `/createplugin` 和需求，让 Agent 参考配套 SDK 开发并验证。用 `/installplugin` 申请安装，首次安装后单独启用。 |
+| 插件和 Python 环境 | 在「插件管理」安装、启用、停用或卸载插件。可选用随附的基础 Python，或在「Python 环境」创建虚拟环境、安装依赖并按插件绑定。 |
+| 语言、外观和快捷键 | 在用户偏好中切换中英文、外观和会话阅读方式。可为工作台和插件改键、清除或恢复默认快捷键。 |
+| 隐私和内容反馈 | 本地项目可以离线使用。使用统计默认关闭。联机请求会发送到你选择的服务。可通过「帮助 → 报告 AI 生成内容」检查邮件草稿后自行发送。 |
+
+</details>
+
+<details>
+<summary><strong>随 Windows 版安装的 7 个插件</strong></summary>
+
+| 功能 | 用法和条件 |
+| --- | --- |
+| 资产预览 | 放大图片，框选区域并添加到讨论。也可预览 Markdown 和 HTML，播放音视频需启用媒体引擎。 |
+| 文档工作室 | 查看并批注 DOCX、XLSX、PPTX、ODT、ODS、ODP 和 PDF。在「内容」中编辑支持的 Office 或 ODF 字段。PDF 只读，支持选文和框选，不含自动 OCR。 |
+| 代码编辑器 | 用 Monaco 编辑和保存源码。配置本地语言服务后可补全、查看诊断、跳到定义和查找引用。可用 `/installlsp` 配置受支持的语言服务。 |
+| 图形工作室 | 从「＋」打开 2D 画布或 3D 场景。调试片元或像素着色器、定时取帧、改变光照，检查 GLB 和静态 FBX 模型。 |
+| 媒体引擎 | 在回复或资源页播放音视频，提取视频帧和音频片段，导出 PNG 或压缩为 MP4。格式支持取决于系统和本机编解码器。 |
+| 浏览器 | 从「查看 → 新建网页标签页」打开网页，用 @ 引用已连接的标签页，让 Agent 在授权范围内读取网页、操作或截图。连接外部 Chrome 或 Edge 需另装扩展。 |
+| 会话特效 | 在「用户偏好 → 外观」调整流式文字出现方式和动态背景。停用此插件后，工作台使用原生显示方式。 |
+
+</details>
+
+## 插件能注册什么
+
+先让一项业务操作返回可验证的结果，再按需提供页面、选区和其他服务。已经有自己的渲染器或计算库时，可以直接从对应的原生示例入手。
+
+| 想提供的能力 | 注册与调用入口 | 参考实现 |
 | --- | --- | --- |
-| C++ 计算库或本地工具 | 保留内存管理和计算逻辑，向 Agent 提供一个可调用的操作 | [RenderRoutes](examples/RenderRoutes/) |
-| 业务脚本或团队服务 | 只注册查询工具，按需返回结构化结果 | [ShotLedger](examples/ShotLedger/main.py) · [RenderRoutesTS](examples/RenderRoutesTS/) |
-| Web 页面或文件查看器 | 接入工作台标签页、页面快捷键和项目配置 | [ProjectPulse](examples/ProjectPulse/) |
-| 自定义数据对象 | 定义属性、方法和事件，让脚本与 Agent 使用同一份业务数据 | [StudioPalette](examples/StudioPalette/main.py) |
+| **Agent 工具**　给 Agent 一个可按需调用的查询，例如按镜头号查灯光签收单。声明参数和用途，处理取消，返回结构化结果。 | `@plugin.tool` · `tools` · `ARCANE_PLUGIN_TOOLS_V1` | [ShotLedger](examples/ShotLedger/) · [RenderRoutes](examples/RenderRoutes/) |
+| **工作台入口**　用 slot 选择帮助菜单、导航栏、项目操作区或会话输入工具区。让多个入口调用同一个方法。 | `@plugin.command` · `menu / navigation / project / composer` | [ProjectPulse](examples/ProjectPulse/) |
+| **Web 标签页**　把 HTML、CSS 和 JavaScript 随包提供，按需打开项目面板。页面通过宿主调用插件后台。 | `plugin.view_file` · `anx.OpenView` · `arcane.invoke` | [ProjectPulse](examples/ProjectPulse/) |
+| **文件打开方式**　在清单中把后缀和入口 ID 绑定到已注册页面。同一份 Markdown 可以由阅读器或编辑器打开。 | `fileHandlers` · `arcane.file.read` · `submitDraft` · `onCommit` | [FileNotes](examples/FileNotes/) |
+| **选区、批注与回跳**　把选区和版本交给指定会话。插件定义 JSON 内容，并在回跳时检查源文件版本。 | `arcane.view.submitSelection` · `onReveal` · `read_annotation` | [FileNotes](examples/FileNotes/) |
+| **页面快捷键**　给页面和编辑模式登记命令，让 F8 在不同页面执行不同操作，用户可以改键。 | `plugin.shortcut` · `arcane.view.setMode` · `onShortcut` | [ProjectPulse](examples/ProjectPulse/) |
+| **应用与项目设置**　默认页可以对所有项目生效，文件路径的显示偏好可以按项目保存。 | `plugin.settings` · `settings` | [ProjectPulse](examples/ProjectPulse/) |
+| **多语言资源**　随包提供词条，声明默认语言和支持的语言。宿主在切换时通知插件，停用后撤回登记。 | `textKey` · `localization.default` · `localization.resources` | [ProjectPulse](examples/ProjectPulse/) · [RenderRoutesTS](examples/RenderRoutesTS/) |
+| **后台任务与页面事件**　把长任务移到后台，向发起页报告进度并支持取消。页面按声明订阅工作区变更。 | `@plugin.method` · `@plugin.task` · `arcane.startTask` · `arcane.on` | [ProjectPulse](examples/ProjectPulse/) |
+| **对象、属性与事件**　把调色板等业务对象开放给脚本或其他工具，提供像素采样、修改和变化通知。 | `plugin.publish` · `Event.emit` | [StudioPalette](examples/StudioPalette/) |
+| **跨插件服务**　声明提供、必需或可选的服务。对象服务支持跨语言调用，本地函数表限同一进程。 | `services.provides / requires / optional` · `object / local` | [RenderRoutesTS](examples/RenderRoutesTS/) · [RenderRoutes](examples/RenderRoutes/) |
+| **代码语言服务**　把文件类型关联到本地 stdio 语言服务器。以 C++ 为例，需要启用代码编辑器并安装 clangd。 | `languageServers` | [ClangdLite](examples/ClangdLite/) |
+| **独立 MCP 服务**　将已有脚本或团队查询工具交给多个客户端复用。也可以在会话里请 Agent 创建或配置 MCP 服务。 | `/createmcp` · `/installmcp` · `stdio` | [ShotDelivery](examples/ShotDelivery/) |
+| **会话斜杠命令**　原生插件可同时登记 MCP 服务和命令。配置好 ShotQC 后，选择 /shotqc 会展开可编辑的质检草稿，用户发送后才执行。 | `SessionCommandSystem::Register` · `McpSystem::Register` | Windows Native SDK · ShotQC |
+| **原生页面与绘制**　由插件管理 WinUI 控件、渲染器和 GPU 资源。宿主承载页面，不能把控件或设备指针传给独立进程。 | `WorkbenchSystem::RegisterViews` · `WorkbenchExtensions::RegisterViews` | Windows 原生页面 SDK + GraphicsStudio 源码包 |
+| **附件图标与查看器**　为特定附件绘制图标，或提供独立的原生查看器。图标与打开文件的操作分别注册。 | `RegisterAttachmentPreviews` · `AddViewers` | Windows Native SDK · ShotCards |
+
+**怎么把一个页面放进导航栏**　以下是 Python 入口片段。完整项目还要提供 `plugin.arcanenexus`、`Web/index.html` 和刷新逻辑，见 [ProjectPulse 后台](examples/ProjectPulse/main.py) 与[页面脚本](examples/ProjectPulse/Web/main.js)。
+
+```python
+from pathlib import Path
+import arcane as anx
+
+plugin = anx.Plugin()
+plugin.view_file("overview", "File stats",
+    Path(__file__).parent / "Web" / "index.html",
+    project_only=True, queries=["resource.files"])
+plugin.shortcut("overview", "refresh", "Refresh",
+    key="F8", category_label="File stats")
+
+@plugin.command("open", "File stats",
+                slot="navigation", project_only=True)
+def show(context, args):
+    return anx.OpenView("overview")
+```
+
+两个地方用同一个页面 ID `overview`。页面用 `arcane.view.onShortcut("refresh", refreshFiles)` 把 F8 接到刷新函数。用户点击导航项时，工作台打开这个插件的页面。
+
+**选择接入深度**
+
+- 用 Python 或 TypeScript 做后台工具、Web 面板和任务。需要 C/C++ 动态库时，先看 [Hello](examples/Hello/) 和 [RenderRoutes](examples/RenderRoutes/)。同类工具的三种实现见[示例目录](examples/README.md)。
+- 输入区的 `composer` 按钮、Agent 能调用的工具、会展开成草稿的 `/shotqc` 是三个独立入口。自定义斜杠命令不能覆盖内置命令，也不会自动发送或授予额外权限。ShotQC 需要先配置配套的质检服务。
+- 表中最后三项使用同版 Windows 原生页面 SDK。ShotCards 和 ShotQC 在原生包内，GraphicsStudio 源码另附。WinUI 控件和 GPU 设备留在所属进程，跨进程使用可传输的数据。
+- 用户在设置中管理模型连接。第三方业务系统可以通过工具、对象或 MCP 服务接入。当前公开 SDK 没有专门登记新模型协议或即时通讯平台的入口。
 
 ## 统一批注协议 · 让 Agent 知道你指的是哪里
 

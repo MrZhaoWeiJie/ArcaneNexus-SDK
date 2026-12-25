@@ -1,0 +1,293 @@
+# ArcaneNexus · Windows AI workbench and plugin SDK
+
+[简体中文](README.md) · **English**
+
+**[Download the Windows prerelease and SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases) · [Website](https://arcanenexus.cn/en/) · [Examples](examples/README.md) · [Developer guide](docs/StableAPI.md) · [MITNC-1.0](LICENSE)**
+
+**Give your AI agent the tools you use.** ArcaneNexus is a native Windows workbench that you can extend with plugins. Connect an existing C++ library, script or service. A user can select an object and send the agent a comment along with the selection and its revision. Your plugin decides how to locate, read and change that object.
+
+**New here?** Describe a tool with `/createplugin`. Below you’ll find a request you can copy, installation steps, seven bundled plugins and 16 ways to extend the workbench. For a visual tour, see **Features** and **Developers** on the [website](https://arcanenexus.cn/en/). The website is available in English and Chinese. Some linked SDK guides are in Chinese.
+
+## Platforms and downloads
+
+**Windows Alpha 1.0 on GitHub is an optional prerelease for testing.** The Windows build is under Microsoft Store review. Once the listing goes live, we’ll add a Store link here and on the website.
+
+| Platform | Availability |
+| --- | --- |
+| Windows x64 | Alpha 1.0 prerelease on GitHub. Microsoft Store review in progress. |
+| HarmonyOS PC | In development. No download yet. |
+| HarmonyOS tablet | In development. No download yet. |
+
+To try the Windows build, download `ArcaneNexus-1.0.0-alpha-Windows-x64-Setup.exe` from **Releases** and verify its checksum against `SHA256SUMS` on the same page.
+
+The standalone installer is unsigned. Windows may show an unknown publisher warning or block it. GitHub’s **Source code** archives contain only the SDK, documentation and examples.
+
+The standalone Windows x64 build and the MSIX package submitted for review (1.0.4.0) use the same plugin SDK (`1.0.0-alpha`). Use the SDK from this release. Native WinUI plugins must also match the interface version and build environment recorded in the native SDK’s `SDKInfo.json`.
+
+## Connect a model
+
+- **ChatGPT subscription** — Go to **Settings → Subscription access → ChatGPT**. Follow the prompts in your system browser to sign in and authorize Codex. Available models and usage limits depend on your account.
+- **Custom API** — Go to **Settings → API connections → + Add connection** and choose **Custom connection**. Enter the endpoint, protocol and model your provider specifies, add an API key if required and save the connection.
+
+You can use the local workspace offline. The workbench does not include a model account or usage credits. Your chosen provider handles API charges separately.
+
+## Build a plugin with an agent
+
+In a main project conversation on Windows, type **`/createplugin`**, a space and your request. You can also type `/` and select **Develop a workbench plugin**. Selecting the command fills in a draft. Work starts when you send it.
+
+**Before you start**, extract the matching base SDK into `SDK/` in a trusted project. Check that you can open [ProjectPulse](examples/ProjectPulse/). Have Python 3.10 or later available, connect a model and enable built-in tools. The command requires **Full access** to tools. Your approval settings still apply.
+
+**1. Build and test**
+
+```text
+/createplugin Use SDK/examples/ProjectPulse to build a Python and web plugin called FileStats. Add a navigation entry, count project files by extension and refresh on F8. Support English and Chinese. Keep project files read-only. Test and package it as build/FileStats.arcplugin. Do not install it yet.
+```
+
+The workbench directs the agent to the built-in `arcane-plugin-development` guide. The agent uses the SDK and local tools to write, build and test the plugin in your project. Review the source, tool results and output files. Resolve any missing dependencies before continuing. The desktop installer alone does not include the full set of development examples.
+
+**2. Install the package once you’ve checked it**
+
+```text
+/installplugin build/FileStats.arcplugin
+```
+
+Use a project-relative path. In the Windows Alpha 1.0 build currently on GitHub, new plugins start disabled. Check the source and enable the plugin under **Settings → Plugins**. Open the statistics tab, add a test file and press F8. Check the count and both languages. Disable the plugin and verify that its navigation entry and shortcut disappear.
+
+**Updating the same plugin** — Ask the agent to keep the manifest `id` unchanged and rebuild the package. Under **Settings → Plugins**, find the installed plugin and choose **⋯ → Update from file**. Select the new package. Its version and filename can change. You can update without uninstalling, and the plugin keeps its enabled or disabled state. **Reload** reads the installed copy.
+
+If you only need an agent to call a script, start with [ShotLedger](examples/ShotLedger/main.py). For a standalone service, see [ShotDelivery](examples/ShotDelivery/) and `/createmcp`. These slash commands belong to ArcaneNexus. In another coding assistant, provide the SDK directory, an example and your request in plain language.
+
+## What you can do in the workbench
+
+Expand each group for features and requirements in Windows x64 Alpha 1.0. Model features and charges depend on the provider you choose.
+
+<details>
+<summary><strong>Projects, files and conversations</strong></summary>
+
+| Feature | How to use it |
+| --- | --- |
+| Projects and files | Start a project from a local folder. Browse project files and shared assets. Right-click to choose how to open a file, set a default or attach it to a conversation. |
+| Tabs and windows | Keep conversations and files side by side. Detach tabs and dock panels. Adjust the page interface and zoom its content separately. |
+| Conversations | Search, pin, group, archive and restore global or project conversations. Branch from a completed turn to try another approach while keeping the original. Edit and resend a message or share text through Windows. |
+| Context and annotations | Use attachments, @ references and annotations to identify the material. Check the selection, source and revision in the destination draft. Compatible plugins can take you back to the source. |
+| Dictation and references | Dictate a draft or type @ to reference a file, folder, asset, conversation or connected tab. Speech recognition depends on your language and system configuration. |
+
+</details>
+
+<details>
+<summary><strong>Models, agents and automation</strong></summary>
+
+| Feature | How to use it |
+| --- | --- |
+| Model connections | Authorize Codex with your ChatGPT subscription or enter a custom API endpoint, protocol and model. Available models, usage details, reasoning effort and support for fast or persistent mode depend on the model and provider. |
+| Agent templates and instructions | Save role instructions, working practices, tool choices and permission limits in Settings. Use `/createagent` to create a template or `/createworkspec` to save reusable instructions. |
+| Delegation and progress | Delegate tasks in parallel from a main conversation. Choose each worker’s template, model and readable files. Check progress, collect results or request a stop. Project settings control requests between conversations. |
+| Tool history and file changes | Inspect the conversation timeline, model requests, tool results and context usage. Review file changes for a turn and undo them when recovery data is complete and there are no conflicts. |
+| Permissions and execution | Choose an access level in the composer. Agents can search, read or edit project files and run commands within that scope. Add guidance or interrupt work while it runs. |
+| Scripts and terminals | Right-click a project Python script to run it with JSON input, inspect its output or stop it. Project conversations can use a permitted local shell and, with SSH configured, run non-interactive remote commands. |
+| Image generation and editing | Configure a supported OpenAI image API in the project and enable it as a tool. An agent can generate an image or edit a PNG reference you have permission to use. This requires separate API access and credit. |
+| Skills and MCP | Save procedures with `/createskill` or install an existing skill with `/installskill`. Build an MCP server with `/createmcp` or register one with `/installmcp`. Verify connections and inspect tools, resources and prompts in MCP settings. External services may require authorization. |
+
+</details>
+
+<details>
+<summary><strong>Plugins, settings and privacy</strong></summary>
+
+| Feature | How to use it |
+| --- | --- |
+| Plugin development | Send `/createplugin` with a brief in a main project conversation. The agent uses the matching SDK to develop and test the plugin. In this prerelease, request installation with `/installplugin` and enable new plugins separately. |
+| Plugins and Python | Install, enable, disable and uninstall plugins in **Settings → Plugins**. Use the bundled Python runtime or go to **Python environments** to create a virtual environment, install dependencies and assign it to a plugin. |
+| Languages, appearance and shortcuts | Switch between English and Chinese, change the theme and adjust reading preferences. Rebind, clear or restore shortcuts for the workbench and plugins. |
+| Privacy and feedback | Work on local projects offline. Usage sharing is off by default. Online requests go to the service you choose. Use **Help → Report AI-generated content** to review and send an email yourself. |
+
+</details>
+
+<details>
+<summary><strong>Seven bundled plugins for Windows</strong></summary>
+
+| Plugin | How to use it |
+| --- | --- |
+| Asset Preview | Zoom in on an image, select a region and add it to a discussion. Preview Markdown and HTML. Audio and video playback uses Media Engine. |
+| Document Studio | Review and annotate DOCX, XLSX, PPTX, ODT, ODS, ODP and PDF files. Edit supported Office and ODF fields in **Content**. PDFs are read-only and support text and area selection without automatic OCR. |
+| Code editor | Edit and save code with Monaco. Configure a supported local language server with `/installlsp` for completions, diagnostics, definitions and references. |
+| Graphics Studio | Use the **+** menu to open a 2D canvas or a 3D scene. Debug fragment or pixel shaders, capture frames at set times, adjust lighting and inspect GLB and static FBX models. |
+| Media Engine | Play audio and video in replies and asset tabs. Extract frames or audio clips, export PNGs or compress video to MP4. Format support depends on the system and installed codecs. |
+| Browser | Choose **View → New web tab** and reference a connected tab with @. Within the access you grant, an agent can read, interact with or capture the page. External Chrome or Edge tabs require an extension. |
+| Conversation Effects | Adjust streamed text animation and backgrounds in **Preferences → Appearance**. Disabling this plugin restores the native conversation view. |
+
+</details>
+
+## What can a plugin register?
+
+Start with an operation that returns a result you can verify. Add a page, selections or services as needed. If you already have a renderer or computing library, you can start with a native example.
+
+| Capability | Registration and calls | Example |
+| --- | --- | --- |
+| **Agent tools** · Let an agent look up a lighting receipt by shot ID. Describe the arguments and purpose, handle cancellation and return structured data. | `@plugin.tool` · `tools` · `ARCANE_PLUGIN_TOOLS_V1` | [ShotLedger](examples/ShotLedger/) · [RenderRoutes](examples/RenderRoutes/) |
+| **Workbench commands** · Use a slot to place an action in Help, navigation, project actions or the message composer. Several entries can call one handler. | `@plugin.command` · `menu / navigation / project / composer` | [ProjectPulse](examples/ProjectPulse/) |
+| **Web tabs** · Bundle HTML, CSS and JavaScript. Open a project panel on demand and call the plugin backend through the host. | `plugin.view_file` · `anx.OpenView` · `arcane.invoke` | [ProjectPulse](examples/ProjectPulse/) |
+| **File handlers** · Map extensions and entry IDs to registered pages in the manifest. One Markdown file can open in a reader or an editor. | `fileHandlers` · `arcane.file.read` · `submitDraft` · `onCommit` | [FileNotes](examples/FileNotes/) |
+| **Selections, annotations and navigation** · Send a versioned selection to a conversation. Define the JSON payload and check the source revision before navigating back. | `arcane.view.submitSelection` · `onReveal` · `read_annotation` | [FileNotes](examples/FileNotes/) |
+| **Page shortcuts** · Scope commands to a page or editing mode. Let F8 perform different actions on different pages and allow users to rebind it. | `plugin.shortcut` · `arcane.view.setMode` · `onShortcut` | [ProjectPulse](examples/ProjectPulse/) |
+| **App and project settings** · Share the default tab across projects and save file path display options separately for each project. | `plugin.settings` · `settings` | [ProjectPulse](examples/ProjectPulse/) |
+| **Language resources** · Bundle translations and declare the default and supported locales. The host notifies active plugins of language changes and withdraws registrations on disable. | `textKey` · `localization.default` · `localization.resources` | [ProjectPulse](examples/ProjectPulse/) · [RenderRoutesTS](examples/RenderRoutesTS/) |
+| **Background tasks and page events** · Report progress to the calling page, handle cancellation and subscribe to declared workspace changes. | `@plugin.method` · `@plugin.task` · `arcane.startTask` · `arcane.on` | [ProjectPulse](examples/ProjectPulse/) |
+| **Objects, properties and events** · Expose objects such as a color palette to scripts and tools. Sample pixels, adjust colors and notify listeners of changes. | `plugin.publish` · `Event.emit` | [StudioPalette](examples/StudioPalette/) |
+| **Cross-plugin services** · Declare provided, required and optional services. Share objects across languages. Local function tables stay in one process. | `services.provides / requires / optional` · `object / local` | [RenderRoutesTS](examples/RenderRoutesTS/) · [RenderRoutes](examples/RenderRoutes/) |
+| **Language servers** · Associate file types with a local stdio language server. For C++, enable the code editor and install clangd. | `languageServers` | [ClangdLite](examples/ClangdLite/) |
+| **Standalone MCP servers** · Share a script or team query with multiple clients. An agent can help build and configure the server. | `/createmcp` · `/installmcp` · `stdio` | [ShotDelivery](examples/ShotDelivery/) |
+| **Conversation slash commands** · A native plugin can register both an MCP server and a command. Once ShotQC is configured, selecting `/shotqc` drafts an inspection request. You review and send it. | `SessionCommandSystem::Register` · `McpSystem::Register` | Windows Native SDK · ShotQC |
+| **Native pages and rendering** · Manage WinUI controls, a renderer and GPU resources in a hosted page. Controls and device pointers stay in their owning process. | `WorkbenchSystem::RegisterViews` · `WorkbenchExtensions::RegisterViews` | Windows Native SDK + GraphicsStudio source package |
+| **Attachment icons and viewers** · Draw custom attachment icons or provide a native viewer. Register the icon and file-opening action separately. | `RegisterAttachmentPreviews` · `AddViewers` | Windows Native SDK · ShotCards |
+
+**Open a tab from navigation**
+
+This Python snippet also needs `plugin.arcanenexus`, `Web/index.html` and a refresh handler. See the [ProjectPulse backend](examples/ProjectPulse/main.py) and [page script](examples/ProjectPulse/Web/main.js) for the full example.
+
+```python
+from pathlib import Path
+import arcane as anx
+
+plugin = anx.Plugin()
+plugin.view_file("overview", "File stats",
+    Path(__file__).parent / "Web" / "index.html",
+    project_only=True, queries=["resource.files"])
+plugin.shortcut("overview", "refresh", "Refresh",
+    key="F8", category_label="File stats")
+
+@plugin.command("open", "File stats",
+                slot="navigation", project_only=True)
+def show(context, args):
+    return anx.OpenView("overview")
+```
+
+The registered page and the navigation command use the same page ID, `overview`. In the page script, bind F8 with `arcane.view.onShortcut("refresh", refreshFiles)`. Selecting the navigation entry opens the plugin’s page.
+
+**Choose the right interface**
+
+- Use Python or TypeScript for background tools, web panels and tasks. For a C or C++ library, see [Hello](examples/Hello/) and [RenderRoutes](examples/RenderRoutes/). The [examples directory](examples/README.md) compares three implementations of the same tool.
+- A `composer` button, an agent tool and a command that fills a draft such as `/shotqc` are separate entry points. Custom slash commands cannot replace built-in commands, send messages automatically or grant extra permissions. Configure the inspection service before using ShotQC.
+- The last three rows require the matching Windows Native SDK. It includes ShotCards and ShotQC. GraphicsStudio source is available separately. Exchange data across processes and keep WinUI controls and GPU devices in their owning process.
+- Users configure model connections in Settings. Connect other systems through tools, objects or MCP servers. The public SDK currently has no dedicated registration API for a new model protocol or messaging platform.
+
+## Annotations that identify exactly what you mean
+
+| 1. Select the glow | 2. Review the annotation in the conversation draft |
+| --- | --- |
+| ![A selection around the glow in an image](docs/screenshots/desktop-image-en.png) | ![The same selection in the message composer](docs/screenshots/desktop-note-en.png) |
+
+> Keep the warm highlight and narrow the glow on the right.
+
+When you add an annotation, the workbench records the source, selection, revision and destination draft. The plugin describes the selection in a JSON `payload` and knows how to locate it. An image plugin might use a rectangle. [FileNotes](examples/FileNotes/page.html) uses text offsets. Its `revision` comes from reading the file.
+
+```js
+const a = area.selectionStart, b = area.selectionEnd;
+if (a !== b) {
+  await arcane.view.submitSelection({
+    anchor: a + "-" + b,
+    excerpt: area.value.slice(a, b),
+    payload: { range: [a, b], unit: "utf16-lf", revision }
+  });
+}
+```
+
+After you send the message, the agent can call `read_annotation` to inspect the selection. FileNotes handles navigation back to it with `onReveal`. If you are building a profiler, put the recording ID, revision and time range in the `payload`. Supply a tool to query function timings for that range. The raw samples can stay in your plugin.
+
+## Native rendering with Graphics Studio
+
+The Windows workbench uses a C++ core and WinUI 3. Graphics Studio owns its renderer and GPU resources in native tabs. An agent can adjust parameters and capture frames under fixed conditions. Both tabs below come from the same plugin.
+
+| Compare frames under the same conditions | Inspect a model in the project |
+| --- | --- |
+| ![A glowing ring on the Vulkan canvas](docs/screenshots/desktop-shader-en.png) | ![A GLB model in a project tab](docs/screenshots/desktop-model-en.png) |
+
+**Building a native page** — The base SDK covers C and C++ tools and services, plugin backends in several languages and web pages. Extract the matching `ArcaneNexus-WindowsNativeSDK` and `ArcaneNexus-GraphicsStudio` source packages into separate directories. Follow the Graphics Studio README to run `Build.ps1`. You can build native controls, custom canvases and viewports independently and use your own graphics library. Compilation requires the matching MSVC toolchain and third-party dependencies. Loading pages requires the corresponding Windows workbench.
+
+## What’s in the SDK?
+
+This repository includes plugin development tools, six public headers, nine plugin examples and one standalone MCP server. You can package plugins and run offline tests without the desktop app. For interactive use, install the workbench version listed under `hostVersion` in [SDKInfo.json](SDKInfo.json). The interface protocol is 1.0. Set `sdkVersion` to the integer `1` in the manifest.
+
+## Run a first example
+
+Open PowerShell at the repository root. Python 3.10 or later is enough to package this read-only lookup tool.
+
+```powershell
+python -B Python/dev.py pack examples/ShotLedger build/ShotLedger.arcplugin
+python -B -m unittest discover -s Tests -p "PythonWorker.py" -k shot_ledger -v
+```
+
+The second command starts and stops the tool locally and checks its response without contacting a model. After installing and enabling the plugin, ask in a project conversation, “Which team signed for the lighting delivery on SH-017, and what is the receipt number?” The sample ledger should return `青岚组` (Qinglan team) and `LX-7284-QN`. Inspect the tool call to confirm where the answer came from.
+
+## Pick an example
+
+| Your goal | Example | Requirements |
+| --- | --- | --- |
+| Build an HTML, CSS and JavaScript UI with Python for project data and cancellable tasks | [ProjectPulse](examples/ProjectPulse) | Python 3.10+ with the standard library |
+| Look up lighting deliveries and render batches from a project conversation | [ShotLedger](examples/ShotLedger) and [RenderRoutes](examples/RenderRoutes) | Python 3.10+ with the standard library, or CMake 3.21+ and an x64 C++17 compiler |
+| Compare the same tool across languages | [C++](examples/RenderRoutes), [Python](examples/RenderRoutesPython) and [TypeScript](examples/RenderRoutesTS) | A C++ toolchain, Python, or a TypeScript compiler and Node.js |
+| Open a file in a tab and share a selection | [FileNotes](examples/FileNotes) | Python 3.10+ and a web page |
+| Expose an object with properties, events and pixel operations | [StudioPalette](examples/StudioPalette) | Python 3.10+ with the standard library |
+| Share a standalone server across clients | [ShotDelivery](examples/ShotDelivery) | Python 3.10+ and an MCP environment, optionally a C++17 compiler |
+| Associate extensions with a local language server | [Clangd Lite](examples/ClangdLite) and the [manifest guide](docs/StableAPI.md) | Python 3.10+ and clangd on PATH |
+| Add a Help menu command through the stable C interface | [Hello](examples/Hello) | CMake 3.21+ and an x64 C++17 compiler |
+
+Run the following commands in PowerShell from the writable root of the extracted SDK. Use free paths for generated projects and packages.
+
+## Open a Python tab
+
+1. The Windows workbench includes a basic Python runtime. To use another version, add, create or assign an environment under **Settings → Python environments**. Standalone development commands need Python 3.10 or later. See the environment and dependencies section of the [Python SDK guide](docs/Python插件与SDK.md).
+2. Go to **Settings → Plugins → Install from file**. Select [examples/ProjectPulse/plugin.arcanenexus](examples/ProjectPulse/plugin.arcanenexus), check the source and enable the plugin.
+3. Open a project and choose **+ → Project overview** on the tab bar. Save a note, close and reopen the tab, or select **Count file types**. The example keeps notes in the current project’s plugin data directory.
+
+To create and package your own plugin, replace `com.example.hello` with a stable ID you control.
+
+```powershell
+python -B Python/dev.py new com.example.hello build/MyPanel
+python -B Python/dev.py pack build/MyPanel build/MyPanel.arcplugin
+```
+
+Install and enable `build/MyPanel.arcplugin` and open it from the new tab menu. After changing the source, rebuild and use **Update from file** in the plugin settings. The entry script imports `arcane as anx`. The page can use `window.arcane` directly. The workbench loads the runtime, so distribute only your plugin code and resources.
+
+Further reading includes [creating and packaging](docs/Python插件快速开发.md), the [Python API](docs/Python插件与SDK.md), the [JavaScript API](docs/JavaScript插件SDK.md), [type definitions](JavaScript/arcane.d.ts), [static assets](docs/Python插件静态资源.md) and [project data paths](docs/Python插件运行时与路径.md).
+
+## Make your tools discoverable
+
+See [StudioPalette](examples/StudioPalette/main.py) to expose objects, properties and methods to scripts. Scripts can call them in a local loop or combine them with tools.
+
+Read [ShotLedger](examples/ShotLedger/main.py) to see how to describe a tool and its arguments, report progress and respond to cancellation. For C++, follow the [tool development guide](docs/AgentTools.md) to build RenderRoutes and look up render batch 7319. Both examples work as tool-only plugins. Their tools follow the plugin’s enabled state and require no separate MCP configuration.
+
+## Build Hello with CMake
+
+Open an x64 Developer PowerShell for Visual Studio. Hello uses the base C ABI. The SDK includes the C++ wrapper and CMake configuration.
+
+```powershell
+$sdk = (Get-Location).Path
+cmake -S examples/Hello -B build/Hello -A x64 "-DCMAKE_PREFIX_PATH=$sdk"
+cmake --build build/Hello --config Release
+```
+
+Install `build/Hello/package/Release/plugin.arcanenexus`, enable it and choose **Help → SDK Hello**. Look for `example.greet` in the host log. Other CMake projects can use `find_package(ArcaneNexusPluginSDK 1.0 CONFIG REQUIRED)` and `ArcaneNexus::PluginSDK`. See the [C and C++ guide](docs/StableAPI.md).
+
+Hello runs inside the workbench. For an independent process, see the [RenderRoutes build options](examples/RenderRoutes/CMakeLists.txt). Only install plugins you trust. When distributing a plugin, put `plugin.arcanenexus` at the archive root and include the applicable license notices. Keep keys, account information and private project data out of the package.
+
+## Check the SDK locally
+
+You can run each group separately. The JavaScript tests use Node.js with its built-in test runner. The CMake C test host loads the Hello and RenderRoutes libraries and checks commands, tool calls, results and cancellation. Check menus, windows and authorization flows in the workbench itself.
+
+```powershell
+python -B -m unittest discover -s Tests -p "*.py" -v
+node --test Tests/JavaScriptSDK.cjs
+cmake -S Tests/Host -B build/Host -A x64 "-Dsdk=$((Get-Location).Path)"
+cmake --build build/Host --config Release
+ctest --test-dir build/Host -C Release --output-on-failure
+```
+
+## Releases, feedback and licensing
+
+Use [GitHub Discussions](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/discussions) to ask questions, share a plugin or suggest a feature. Keep private project files, keys and account details out of your posts.
+
+Original material in this repository uses [MIT + NO CLAUDE 1.0](LICENSE) (`LicenseRef-MITNC-1.0`), a source-available license with exclusions. Section 2 describes the exclusions covering Anthropic, related parties and systems, and the conditions for independent users. The desktop application is distributed separately and is outside the scope of this license.
+
+Third-party materials such as CMake configuration templates retain their own licenses. See the [third-party notices](THIRD-PARTY-NOTICES.txt). When distributing a plugin, include licenses and any required source code for the dependencies you ship. The corresponding ThirdParty ZIP for the Windows installer contains its third-party notices and source.
+
+See the [publisher and branding notes](BRANDING.md), [changelog](CHANGELOG.md) and [contribution guide](CONTRIBUTING.md). For sensitive reports or suspected impersonation, follow the [security instructions](SECURITY.md) to contact the maintainer privately.

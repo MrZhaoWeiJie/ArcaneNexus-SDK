@@ -1,5 +1,7 @@
 # 玄枢 ArcaneNexus · Windows AI 工作台与插件 SDK
 
+**简体中文** · [English](README.en.md)
+
 **[下载 Windows 预发布版和 SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases)　·　[官网](https://arcanenexus.cn/)　·　[插件示例](examples/README.md)　·　[开发指南](docs/StableAPI.md)　·　[MITNC-1.0](LICENSE)**
 
 **让你的工具与 AI Agent 协作。** ArcaneNexus 是一款可通过插件扩展的 Windows 原生 AI 工作台。把已有的 C++ 库、脚本或服务接进来，让用户选中一个对象，带着版本和批注交给 Agent。你的插件决定这个对象如何定位、读取和修改。
@@ -49,7 +51,9 @@
 /installplugin build/FileStats.arcplugin
 ```
 
-这里用项目相对路径。初装默认停用。确认来源后，在「设置 → 插件管理」启用，打开统计页，新增一个测试文件再按 F8，核对计数和两种语言。停用后检查导航和快捷键是否撤回。
+这里用项目相对路径。GitHub 当前提供的 Windows Alpha 1.0 测试版初装默认停用。确认来源后，在「设置 → 插件管理」启用，打开统计页，新增一个测试文件再按 F8，核对计数和两种语言。停用后检查导航和快捷键是否撤回。
+
+**更新同一个插件**　让 Agent 保留清单里的 `id`，修改后重新打包。在「设置 → 插件管理」找到原插件，选择「⋯ → 从本地更新」并选中新包。版本号和包名都可以改变，无需先卸载。更新会保留启用或停用状态。「重新加载」只会重新读取已经安装的副本。
 
 已有脚本只需要给 Agent 调用时，先看 [ShotLedger](examples/ShotLedger/main.py)。只需要独立服务时，参考 [ShotDelivery](examples/ShotDelivery/) 和 `/createmcp`。上述斜杠命令属于 ArcaneNexus 工作台，在别的编程助手里可以直接提供 SDK 目录、示例和自然语言需求。
 
@@ -230,7 +234,7 @@ python -B -m unittest discover -s Tests -p "PythonWorker.py" -k shot_ledger -v
 ## 先打开一个 Python 标签页
 
 1. Windows 工作台已提供基础 Python。需要另一个版本时，在「设置 → Python 环境」添加、创建或绑定。独立开发命令使用 Python 3.10 或更高版本。详见 [Python SDK 指南](docs/Python插件与SDK.md)的「环境和依赖」。
-2. 在工作台「设置 → 插件 → 从本地安装」选择 [examples/ProjectPulse/plugin.arcanenexus](examples/ProjectPulse/plugin.arcanenexus)，确认来源并启用。
+2. 在工作台「设置 → 插件管理 → 从本地安装」选择 [examples/ProjectPulse/plugin.arcanenexus](examples/ProjectPulse/plugin.arcanenexus)，确认来源并启用。
 3. 打开一个项目，点标签栏「＋ → 项目概览」。试着保存便笺、关闭标签再打开，或点击「统计文件类型」。示例只把便笺留在当前项目的插件目录中。
 
 创建自己的插件并打包。将 `com.example.hello` 换成你维护的稳定 ID。
@@ -277,6 +281,8 @@ ctest --test-dir build/Host -C Release --output-on-failure
 ```
 
 ## 版本、反馈与授权
+
+欢迎在 [GitHub Discussions](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/discussions) 提问、分享插件或提出功能建议。发帖时请勿附上真实项目文件、密钥或账号信息。
 
 本仓库自有内容使用 [MIT + NO CLAUDE 1.0](LICENSE)（`LicenseRef-MITNC-1.0`）。这是一份有排除条款的源码可用许可。第 2 节说明 Anthropic、相关主体及系统的排除范围，以及独立使用者的适用条件。桌面应用另行分发，未在此授权。
 

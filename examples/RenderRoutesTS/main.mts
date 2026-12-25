@@ -1,14 +1,18 @@
 import type { Plugin } from "../../JavaScript/worker.mjs";
 
+let progress:string;
 const plugin:Plugin = {
   id:"example.routes.ts",
+  onLanguageChanged(state) {
+    progress = state.text("example.routes.ts.Lookup");
+  },
   tools:{lookup_render_queue:{
     description:"按批次查询渲染队列和签收码",
     schema:{type:"object",properties:{batch:{type:"integer"}},required:["batch"],additionalProperties:false},
     async run(ctx,{batch}) {
-      await ctx.report(0,"正在查找");
+      await ctx.report(0,progress);
       ctx.signal.throwIfAborted();
-      if (batch !== 7319) throw Error("未找到批次");
+      if (batch !== 7319) throw Error(ctx.language.text("example.routes.ts.Missing"));
       return {batch,queue:"Orchid-7",receipt:"RX-4PT9"};
     }
   }},

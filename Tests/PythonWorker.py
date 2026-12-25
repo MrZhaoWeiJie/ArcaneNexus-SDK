@@ -13,7 +13,14 @@ SDK = Path(__file__).resolve().parents[1]
 EXAMPLE = SDK / "examples/ProjectPulse"
 RUNNER = SDK / "Python/runner.py"
 ID = "example.projectpulse"
-ENABLE = {"op": "enable", "id": ID}
+
+
+def language(tag):
+    return dict(language=tag,locale=tag,supported=["en-US","zh-CN"],
+                strings=json.loads((EXAMPLE / f"Locales/{tag}.json").read_bytes()))
+
+
+ENABLE = {"op": "enable", "id": ID, "state": language("zh-CN")}
 DISABLE = {"op": "disable"}
 
 
@@ -86,6 +93,35 @@ class PythonWorker(unittest.TestCase):
                 process.stdin.flush()
             return json.loads(process.stdout.readline())
         return exchange
+
+    def test_runtime_language(self):
+        script = """
+from arcane import Language, Plugin
+plugin = Plugin()
+seen = []
+@plugin.on_language_changed
+def change(state: Language):
+    assert plugin.language is state
+    try:
+        state.strings['title'] = 'bad'
+        raise AssertionError('mutable catalog')
+    except TypeError:
+        pass
+    seen.append([state.language, state.locale, state.text("title"), state.text("missing"), state.text("absent","-")])
+@plugin.method("read")
+def read(ctx,args):
+    return [plugin.language.supported,seen]
+"""
+        en = dict(language="fr-FR",locale="en-US",supported=["en-US","zh-CN"],strings={"title":"Title"})
+        zh = dict(en,language="zh-CN",locale="zh-CN",strings={"title":"标题"})
+        start, invalid, _, duplicate, result, stopped = self.exchange(
+            dict(ENABLE,state=en), dict(op="language",state=dict(en,locale="xx")),
+            dict(op="language",state=zh),dict(op="language",state=zh),
+            request(self.context(),"read"),DISABLE,script=script)
+        self.assertTrue(start["ok"] and duplicate["ok"] and stopped["ok"])
+        self.assertFalse(invalid["ok"])
+        self.assertEqual(result["result"], [en["supported"],[
+            ["fr-FR","en-US","Title","missing","-"], ["zh-CN","zh-CN","标题","missing","-"]]])
 
     def test_shot_ledger_tool_without_web_or_command(self):
         package = SDK / "examples/ShotLedger"
@@ -194,6 +230,8 @@ def cleanup():
                          [("refresh", "F8", ""), ("paths", "F8", "paths")])
         self.assertTrue(page["projectOnly"])
         self.assertIn("arcane.invoke", page["html"])
+        self.assertIn("arcane.language.onChanged", page["html"])
+        self.assertIn("arcane.language.onChanged", enabled["result"]["settings"]["pages"][0]["html"])
         self.assertIn("arcane.startTask", page["html"])
         self.assertNotIn("chrome.webview", page["html"])
         self.assertEqual(page["queries"], ["resource.files", "plugin.workspace"])
@@ -201,6 +239,23 @@ def cleanup():
         self.assertEqual(menu["open"], page["id"])
         self.assertEqual(nav["open"], page["id"])
         self.assertTrue(disabled["ok"])
+
+    def test_projectpulse_language_change(self):
+        en = language("en-US")
+        zh = language("zh-CN")
+        self.assertEqual(set(en["strings"]),set(zh["strings"]))
+        ctx = self.context()
+        read, invalid = request(ctx,"read"), request(ctx,"save",note=1,revision=None)
+        enabled, _, error, switched, second, command_error, _ = self.exchange(
+            dict(ENABLE,state=en),read,invalid,dict(op="language",state=zh),read,invalid,DISABLE)
+        self.assertTrue(enabled["ok"] and switched["ok"])
+        self.assertIn("Read the note", error["error"])
+        self.assertIn("便笺", command_error["error"])
+        self.assertEqual(second["result"]["project"],"甲")
+        for item in enabled["result"]["commands"]:
+            self.assertIn("Workbench.Contribution."+item["id"],en["strings"])
+        for item in enabled["result"]["views"]:
+            self.assertIn("Workbench.View."+item["id"],en["strings"])
 
     def test_projectpulse_all_visible_names(self):
         send = self.duplex(EXAMPLE / "main.py")

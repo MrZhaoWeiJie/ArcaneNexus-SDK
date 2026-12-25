@@ -61,7 +61,18 @@ async function* packets() {
   }
 }
 
-let plugin, identity;
+function languageSnapshot({language, locale, supported, strings}) {
+  if (typeof language !== "string" || !language || typeof locale !== "string" ||
+      !Array.isArray(supported) || supported.some(tag => typeof tag !== "string") ||
+      (supported.length ? !supported.includes(locale) : locale !== "") ||
+      !strings || typeof strings !== "object" || Array.isArray(strings) ||
+      Object.values(strings).some(value => typeof value !== "string"))
+    throw Error("invalid_plugin_language");
+  const values = Object.freeze({...strings});
+  return Object.freeze({language, locale, supported:Object.freeze([...supported]), strings:values,
+    text:(key, fallback=key) => Object.hasOwn(values,key) ? values[key] : fallback});
+}
+let plugin, identity, language;
 const active = new Map(), nested = new Map();
 const reason = e => e instanceof Error ? e.message : String(e);
 const integerKeys = new Set();
@@ -90,7 +101,9 @@ async function enable(q) {
   plugin = (await import(pathToFileURL(process.argv[2]).href)).default;
   identity = q.id;
   if (!plugin || plugin.id !== identity) throw Error("plugin_identity_mismatch");
-  await plugin.enable?.(q.package);
+  language = languageSnapshot(q.state);
+  await plugin.enable?.(q.package,language);
+  await plugin.onLanguageChanged?.(language);
   const tools = Object.entries(plugin.tools ?? {}).map(([name,t]) =>
     ({name,description:t.description,schema:t.schema,projectOnly:t.projectOnly ?? false,
       capabilityQuery:t.capabilityQuery ?? false,recommendOnReference:t.recommendOnReference ?? false}));
@@ -116,7 +129,7 @@ async function run(q, bytes, item) {
   const task = op === "tool" || op === "start" ? "t"+rid : undefined;
   const event = (event,data) => send({channel,task,event,data});
   const signal = item.controller.signal;
-  const context = {...q.context,signal,
+  const context = {...q.context,signal,language,
     report: (progress,message="") => event("progress",{progress,message}),
     emit: (name,data) => event("message",{name,data}),
     committed: receipt => event("committed",receipt),
@@ -154,8 +167,8 @@ async function drain() {
   for (const item of active.values()) item.controller.abort();
   for (const item of nested.values()) item.reject(Error("worker_stopping"));
   await Promise.allSettled([...active.values()].map(item=>item.pending));
-  await plugin?.disable?.();
-  plugin = undefined;
+  try { await plugin?.disable?.(); }
+  finally { plugin = language = undefined; }
 }
 try {
   for await (const [q,bytes] of packets()) {
@@ -163,6 +176,14 @@ try {
     if (op === "enable") { await enable(q); continue; }
     if (!plugin || !rid) throw Error("worker_not_enabled");
     if (op === "disable") { await drain(); await send({rid,ok:true,result:null}); break; }
+    if (op === "language") {
+      try {
+        language = languageSnapshot(q.state);
+        await plugin.onLanguageChanged?.(language);
+        await send({rid,ok:true,result:null});
+      } catch (e) { await send({rid,ok:false,error:reason(e)}); }
+      continue;
+    }
     if (op === "return") {
       const waiter = nested.get(rid);
       nested.delete(rid);

@@ -21,3 +21,7 @@ endif()
 configure_file(plugin.arcanenexus.in package.in @ONLY)
 file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/package/$<CONFIG>/plugin.arcanenexus"
     INPUT "${CMAKE_CURRENT_BINARY_DIR}/package.in")
+foreach(tag IN ITEMS en-US zh-CN)
+    file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/package/$<CONFIG>/Locales/${tag}.json"
+        INPUT "${CMAKE_CURRENT_SOURCE_DIR}/Locales/${tag}.json")
+endforeach()

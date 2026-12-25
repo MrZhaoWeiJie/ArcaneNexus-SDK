@@ -24,6 +24,7 @@ typedef struct Receipt {
     int cancelled;
     int updates;
     char body[512];
+    char progress[128];
 } Receipt;
 
 static int32_t ARCANE_PLUGIN_CALL Cancelled(void* context)
@@ -33,7 +34,8 @@ static int32_t ARCANE_PLUGIN_CALL Cancelled(void* context)
 
 static int32_t ARCANE_PLUGIN_CALL Progress(void* context, const char* text)
 {
-    if (!text || !*text) return ARCANE_PLUGIN_FAILED;
+    if (!text || !*text || strlen(text) >= sizeof(((Receipt*)context)->progress)) return ARCANE_PLUGIN_FAILED;
+    memcpy(((Receipt*)context)->progress, text, strlen(text) + 1);
     ++((Receipt*)context)->updates;
     return ARCANE_PLUGIN_OK;
 }
@@ -51,6 +53,22 @@ static int CheckTools(const ArcanePluginApi* plugin)
 {
     CHECK(!strcmp(plugin->id, "example.render.routes"));
     CHECK(!plugin->query(plugin->instance, ARCANE_PLUGIN_COMMANDS_V1));
+    const ArcanePluginLanguage* language = plugin->query(plugin->instance, ARCANE_PLUGIN_LANGUAGE_V1);
+    CHECK(language && language->size >= sizeof(*language) && language->changed);
+    const char* supported[] = {"en-US", "zh-CN"};
+    char progress[] = "Checking render batch";
+    ArcaneLanguageText strings[] = {
+        {"example.render.routes.Lookup", progress},
+        {"example.render.routes.Missing", "Batch not found"},
+        {"example.render.routes.Invalid", "Invalid number"}
+    };
+    ArcaneLanguageView state = {sizeof(state), "en-US", "en-US", 2, supported, 3, strings};
+    CHECK(language->changed(language->context, &state) == ARCANE_PLUGIN_OK);
+    progress[0] = '!'; /* The SDK must not retain a pointer from a previous notification. */
+    CHECK(language->changed(language->context, NULL) == ARCANE_PLUGIN_FAILED);
+    state.size--;
+    CHECK(language->changed(language->context, &state) == ARCANE_PLUGIN_FAILED);
+    state.size++;
     const ArcanePluginTools* table = plugin->query(plugin->instance, ARCANE_PLUGIN_TOOLS_V1);
     CHECK(table && table->size >= sizeof(*table) && table->count == 1 && table->tools);
     const ArcanePluginTool* tool = table->tools;
@@ -62,6 +80,7 @@ static int CheckTools(const ArcanePluginApi* plugin)
     ArcaneToolCall call = {sizeof(call), "test", "/demo", "session", "request", "{\"batch\":7319}",
         &receipt, Cancelled, Progress, Reply};
     CHECK(tool->invoke(tool->context, &call) == ARCANE_PLUGIN_OK);
+    CHECK(!strcmp(receipt.progress, "Checking render batch"));
     CHECK(receipt.updates == 1 && !strcmp(receipt.body,
         "{\"batch\":7319,\"queue\":\"Orchid-7\",\"receipt\":\"RX-4PT9\"}"));
     receipt.cancelled = 1;
@@ -69,11 +88,19 @@ static int CheckTools(const ArcanePluginApi* plugin)
     CHECK(tool->invoke(tool->context, &call) == ARCANE_TOOL_CANCELLED);
     CHECK(!receipt.body[0] && receipt.updates == 1);
     receipt.cancelled = 0;
+    state.language = state.locale = "zh-CN";
+    strings[0].value = "Check (zh-CN)";
+    strings[1].value = "Not found (zh-CN)";
+    CHECK(language->changed(language->context, &state) == ARCANE_PLUGIN_OK);
+    strings[0].value = "Should not publish";
+    strings[1].key = strings[0].key;
+    CHECK(language->changed(language->context, &state) == ARCANE_PLUGIN_FAILED);
     call.argumentsJson = "{\"batch\":7318}";
-    CHECK(tool->invoke(tool->context, &call) == ARCANE_PLUGIN_FAILED && receipt.body[0]);
+    CHECK(tool->invoke(tool->context, &call) == ARCANE_PLUGIN_FAILED);
+    CHECK(!strcmp(receipt.progress, "Check (zh-CN)") && !strcmp(receipt.body, "Not found (zh-CN)"));
     receipt.body[0] = 0;
     call.argumentsJson = "{\"batch\":99}";
-    CHECK(tool->invoke(tool->context, &call) == ARCANE_TOOL_INVALID_ARGUMENTS && receipt.body[0]);
+    CHECK(tool->invoke(tool->context, &call) == ARCANE_TOOL_INVALID_ARGUMENTS && !strcmp(receipt.body, "Invalid number"));
     CHECK(receipt.updates == 2);
     call.size--;
     CHECK(tool->invoke(tool->context, &call) == ARCANE_PLUGIN_FAILED);

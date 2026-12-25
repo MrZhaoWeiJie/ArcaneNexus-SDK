@@ -1,22 +1,29 @@
 # ArcaneNexus · Windows 工作台与插件 SDK
 
-**[下载 Windows x64 Alpha 1.0](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases)　·　[官网](https://arcanenexus.cn/)　·　[插件示例](examples/README.md)　·　[开发指南](docs/StableAPI.md)　·　[MITNC-1.0](LICENSE)**
+**[版本发布](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases)　·　[官网](https://arcanenexus.cn/)　·　[插件示例](examples/README.md)　·　[开发指南](docs/StableAPI.md)　·　[MITNC-1.0](LICENSE)**
 
-和 Agent 一起调试 Shader 和 3D 场景。想改画面里的某个细节，可以直接框选，连同批注一起送进会话。
+**让你的工具与 AI Agent 协作。** ArcaneNexus 是一款可通过插件扩展的 Windows 原生 AI 工作台。把已有的 C++ 库、脚本或服务接进来，让用户选中一个对象，带着版本和批注交给 Agent。你的插件决定这个对象如何定位、读取和修改。
 
-只想使用工作台时，从本仓库的 **Releases** 下载 `ArcaneNexus-1.0.0-alpha-Windows-x64-Setup.exe`。Source code 压缩包只含 SDK 和示例，桌面程序单独以安装包分发。
+## 平台与下载
 
-## Shader 调试 · 同一帧看清改动
+| 平台 | 当前状态 |
+| --- | --- |
+| Windows x64 | Alpha 1.0 已提交 Microsoft Store 认证。商店版上架后，官网会提供下载入口。 |
+| 鸿蒙 PC 版 | 正在制作中，暂未开放下载。 |
+| 鸿蒙平板版 | 正在制作中，暂未开放下载。 |
 
-![Windows 工作台在 Vulkan 画布运行星环 Shader](docs/screenshots/desktop-shader.webp)
+Windows 独立安装包将在本仓库的 **Releases** 中提供。届时请选择 `ArcaneNexus-1.0.0-alpha-Windows-x64-Setup.exe`，并用同页的 `SHA256SUMS` 核对文件。
 
-星环边缘太亮了？在参数面板里改辉光强度，或请 Agent 调整着色器公开的参数。固定画幅、时间和鼠标输入再取一帧，对比边缘的细节。固定条件取帧会保留当前播放位置。
+GitHub 自动生成的 Source code 压缩包只含 SDK、文档和示例。
 
-## 3D 调试 · 从不同角度检查光照
+## 选择接入方式
 
-![工作台在资源浏览器中打开分层的 GLB 模型](docs/screenshots/desktop-model.webp)
-
-在项目里直接打开 GLB 或 FBX 静态模型。环绕模型、改变主光方向，检查金属外壳的高光和发光层的位置。图中的模型有 32,520 个三角面，运行在 Windows 的 Vulkan 视口中。
+| 你已经有了什么 | 可以先做什么 | 参考示例 |
+| --- | --- | --- |
+| C++ 计算库或本地工具 | 保留内存管理和计算逻辑，向 Agent 提供一个可调用的操作 | [RenderRoutes](examples/RenderRoutes/) |
+| 业务脚本或团队服务 | 只注册查询工具，按需返回结构化结果 | [ShotLedger](examples/ShotLedger/main.py) · [RenderRoutesTS](examples/RenderRoutesTS/) |
+| Web 页面或文件查看器 | 接入工作台标签页、页面快捷键和项目配置 | [ProjectPulse](examples/ProjectPulse/) |
+| 自定义数据对象 | 定义属性、方法和事件，让脚本与 Agent 使用同一份业务数据 | [StudioPalette](examples/StudioPalette/main.py) |
 
 ## 统一批注协议 · 让 Agent 知道你指的是哪里
 
@@ -39,11 +46,19 @@ if (a !== b) {
 }
 ```
 
-例如，开发 3D 检查插件时，可以在 `payload` 中保存节点 ID 和命中位置。再为 Agent 提供按 ID 读取对象的工具，用 `onReveal` 在插件页定位到原对象。图中展示的是图片批注，3D 节点定位由接入的插件实现。
+发送后，Agent 可以通过 `read_annotation` 按需读取选区。FileNotes 用 `onReveal` 接收回跳请求。如果你开发的是性能分析器，可以在 `payload` 中保存采样记录 ID、版本和时间区间，再提供按区间查询调用耗时的工具。原始数据可以留在插件里。
 
-## 给工作台加一个插件
+## 原生绘制示例 · 图形工作室
 
-可以接入自己的渲染管线、文件查看器、素材质检工具或外部 CLI。C++、Python 和 TypeScript 都能提供 Agent 工具。页面可以使用 HTML 和 JavaScript，按需接入快捷键与插件设置。
+Windows 工作台使用 C++ 内核和 WinUI 3。图形工作室在原生页面中管理自己的渲染器与 GPU 资源，把参数调整、固定条件取帧等能力提供给 Agent。下面两张图展示同一插件的不同页面。
+
+| 在相同条件下复查一帧 | 在项目里打开模型 |
+| --- | --- |
+| ![Vulkan 画布中的星环](docs/screenshots/desktop-shader.webp) | ![资源浏览器中的 GLB 模型](docs/screenshots/desktop-model.webp) |
+
+**开发原生页面**　基础包提供 C/C++ 工具与服务、多语言后台插件和 Web 页面。把同版的 `ArcaneNexus-WindowsNativeSDK` 和 `ArcaneNexus-GraphicsStudio` 源码包分别解压，按图形工作室 README 运行 `Build.ps1`。可以独立编译原生控件、自绘画布和视口，按需使用自己的图形库。编译需要匹配的 MSVC 工具链与第三方依赖，加载页面还需要同版 Windows 工作台。
+
+## 开发包内容
 
 这个仓库包含插件开发工具、6 个公共头文件、9 个插件示例和 1 个独立 MCP 服务。无需桌面应用就能打包插件、运行离线测试。使用工作台交互时，请另行安装与 [SDKInfo.json](SDKInfo.json) 中 `hostVersion` 匹配的版本。接口协议为 1.0，清单的 `sdkVersion` 写整数 `1`。
 
@@ -125,5 +140,7 @@ ctest --test-dir build/Host -C Release --output-on-failure
 ## 版本、反馈与授权
 
 本仓库自有内容使用 [MIT + NO CLAUDE 1.0](LICENSE)（`LicenseRef-MITNC-1.0`）。这是一份有排除条款的源码可用许可。第 2 节说明 Anthropic、相关主体及系统的排除范围，以及独立使用者的适用条件。桌面应用另行分发，未在此授权。
+
+CMake 配置模板等第三方材料保留各自的许可，详见[第三方声明](THIRD-PARTY-NOTICES.txt)。发布插件时，请按实际随包的依赖提供许可和所需源码。Windows 安装包对应的第三方声明和源码可在同一版本的 ThirdParty ZIP 中查阅。
 
 请阅读[发布者与品牌说明](BRANDING.md)、[版本记录](CHANGELOG.md)和[贡献指南](CONTRIBUTING.md)。涉及敏感信息或疑似冒名发布时请按[安全说明](SECURITY.md)私下联系。

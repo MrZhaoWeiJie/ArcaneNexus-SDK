@@ -155,12 +155,15 @@ def serve(entry, source, output):
                     if not isinstance(candidate, Plugin):
                         raise PluginError("入口脚本须定义 plugin = Plugin()")
                     plugin = candidate
-                    reply = {"result": plugin._enable(plugin_id)}
+                    reply = {"result": plugin._enable(plugin_id, request.get("state"))}
                     if "protocol" in request:
                         reply.update(protocol=1, id=plugin_id, pid=os.getpid())
                     if "objects" in reply["result"] or "protocol" in request:
                         tasks.send_packet(packet(dict(reply, ok=True), b""))
                         continue
+                elif op == "language" and plugin is not None:
+                    plugin._set_language(request["state"])
+                    reply = {"result": None}
                 elif op == "disable":
                     previous, plugin = plugin, None
                     calls.close(previous)

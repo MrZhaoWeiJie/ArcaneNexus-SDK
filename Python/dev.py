@@ -147,7 +147,36 @@ def _invalid_number(value):
     raise PluginError("plugin.arcanenexus 不允许非有限数字")
 
 
-def _manifest(data: bytes) -> str:
+def _language_files(spec: dict) -> list[str]:
+    if (not isinstance(spec, dict) or set(spec) != {"default", "resources"}
+            or not isinstance(spec["resources"], dict) or not isinstance(spec["default"], str)
+            or spec["default"] not in spec["resources"]):
+        raise PluginError("localization 需要资源映射和已声明的默认语言")
+    files = []
+    for tag, path in spec["resources"].items():
+        match = re.fullmatch(r"[a-z]{2,8}(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2}|-[0-9]{3})?"
+                             r"((?:-(?:[a-z0-9]{5,8}|[0-9][a-z0-9]{3}))*)", tag)
+        if not match or not isinstance(path, str) or not path.endswith(".json"):
+            raise PluginError(f"语言标签或 JSON 文件路径无效 {tag}")
+        variants = match.group(1).split("-")
+        if len(set(variants)) != len(variants):
+            raise PluginError(f"重复的语言变体 {tag}")
+        files.append(path)
+    return list(dict.fromkeys(files))
+
+
+def _check_catalog(data: bytes) -> None:
+    rows = json.loads(data.decode("utf-8-sig"), object_pairs_hook=_unique, parse_constant=_invalid_number)
+    if not isinstance(rows, dict) or not rows:
+        raise PluginError("语言文件需要非空键值表")
+    for key, value in rows.items():
+        if (not _IDENTIFIER.fullmatch(key) or key.startswith(".") or key.endswith(".") or ".." in key
+                or not isinstance(value, str) or not value or "\x00" in value):
+            raise PluginError(f"语言词条无效 {key}")
+        value.encode("utf-8")
+
+
+def _manifest(data: bytes) -> tuple[str, list[str]]:
     value = json.loads(data.decode("utf-8-sig"), object_pairs_hook=_unique, parse_constant=_invalid_number)
     if not isinstance(value, dict):
         raise PluginError("plugin.arcanenexus 须为 JSON 对象")
@@ -242,7 +271,8 @@ def _manifest(data: bytes) -> str:
             if key in seen:
                 raise PluginError("重复的服务声明")
             seen.add(key)
-    return value["module"]
+    locales = _language_files(value["localization"]) if "localization" in value else []
+    return value["module"], locales
 
 
 def _check_name(name: str) -> None:
@@ -329,10 +359,10 @@ def pack(folder: Path, output: Path, include: list[str]) -> None:
         if not os.path.samestat(info, os.fstat(manifest.fileno())):
             raise PluginError("清单在打包期间被替换")
         data = manifest.read()
-    module = _manifest(data)
+    module, locales = _manifest(data)
 
     files = {}
-    for member in _sources(root, module, include):
+    for member in _sources(root, module, locales + include):
         name = member.relative_to(root).as_posix()
         if name.casefold() == "plugin.arcanenexus" or name.casefold() in files:
             raise PluginError(f"包内路径重复 {name}")
@@ -349,6 +379,9 @@ def pack(folder: Path, output: Path, include: list[str]) -> None:
                 member.write(data)
             for item in files.values():
                 _copy(archive, *item)
+            # Check the exact archived bytes, even if the source changed since discovery.
+            for name in locales:
+                _check_catalog(archive.read(name))
         # Publish only a closed ZIP. rename is exclusive on Windows, link is
         # exclusive on POSIX. Neither replaces a racing destination.
         if os.name == "nt":

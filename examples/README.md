@@ -16,7 +16,9 @@ python -B Python/dev.py pack examples/ProjectPulse build/ProjectPulse.arcplugin
 python -B Python/dev.py pack examples/FileNotes build/FileNotes.arcplugin --include page.html
 ```
 
-在「设置 → 插件 → 从本地安装」选择生成的包。ProjectPulse 的 `Web/` 会自动收集，FileNotes 的 `page.html` 位于根目录，需显式包含。使用临时项目和文件试验编辑、保存、撤回与切换。
+在「设置 → 插件 → 从本地安装」选择生成的包。ProjectPulse 的 `Web/` 和清单中声明的语言文件会自动收集，FileNotes 的 `page.html` 位于根目录，需显式包含。使用临时项目和文件试验编辑、保存、撤回与切换。
+
+在 ProjectPulse 的便笺中输入文字，保留一段选区，再切换工作台语言。页面在 `arcane.language.onChanged` 中只刷新标签、提示和统计结果，保留草稿、选区和展开状态。菜单和导航使用 `Workbench.Contribution.` 加完整命令 ID，页签使用 `Workbench.View.` 加完整页面 ID。设置页和快捷键也从该包的同一份语言资源取词。项目名、路径、已有会话标题与便笺原文不翻译。
 
 ## 从 Agent 或脚本进入
 
@@ -35,6 +37,19 @@ python -B Python/dev.py pack examples/FileNotes build/FileNotes.arcplugin --incl
 | [RenderRoutes](RenderRoutes/RenderRoutes.cpp) | C++17，宿主内或独立进程 | 同一份源码通过 `ARCANE_ISOLATED` 切换，两个包共用一个插件 ID |
 | [RenderRoutesPython](RenderRoutesPython/main.py) | Python 独立进程 | 工具函数与公开对象分别登记，可以只使用其中一种能力 |
 | [RenderRoutesTS](RenderRoutesTS/main.mts) | TypeScript 编译成 JavaScript，Node.js 独立进程 | 先用 `tsc` 生成清单指定的 `main.mjs`。后台类型在 [worker.d.mts](../JavaScript/worker.d.mts)，页面类型在 [arcane.d.ts](../JavaScript/arcane.d.ts) |
+
+### 同一插件切换语言
+
+三个 RenderRoutes 示例都在清单中声明 `localization`，默认使用 `en-US`。打包时 `Python/dev.py pack` 自动收录声明的 JSON 文件。TypeScript 编译只会生成脚本，还需把清单和整个 `Locales` 目录复制到脚本旁。启用示例后，切换工作台语言再查询同一批次。插件的管理页名称和查询进度随之切换，队列名和签收码保持原值。
+
+| 接入点 | 初始读取与后续切换 |
+| --- | --- |
+| C++ | 在 `ARCANE_PLUGIN_LANGUAGE_V1` 上提供 `arcane::sdk::Language`，通过 `LanguageChanged` 保存快照，用 `Text(key)` 查词 |
+| Python | 在模块加载时声明同步函数 `@plugin.on_language_changed`，通过 `plugin.language.text(key)` 读取最新值。模块导入期间还没有快照 |
+| TypeScript 后台 | `enable(directory, language)` 可读初始快照，`onLanguageChanged(state)` 在启用后和切换时调用。`ctx.language.text(key)` 使用本次请求开始时的快照 |
+| Web 页面 | `await arcane.language.current()` 读取当前快照。`const off = await arcane.language.onChanged(state => button.textContent = state.text(key))` 首次即回调。调用 `off()` 或关闭页面后停止通知 |
+
+快照中 `language` 是宿主语言，`locale` 是实际选中的资源语言，`supported` 是本插件声明的语言列表。缺失的词条先查包内默认语言，再用调用方指定的回退文字，最后显示键。后台语言回调在当前插件的控制通道执行，只更新展示数据，避免等待宿主或触发嵌套请求。停用后宿主撤回本次注册，再启用会重新读取当前语言。
 
 ## 准备自己的版本
 

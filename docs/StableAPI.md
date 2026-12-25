@@ -24,6 +24,30 @@ target_link_libraries(MyCommand PRIVATE ArcaneNexus::PluginSDK)
 3. 查询 `ARCANE_PLUGIN_COMMANDS_V1` 时返回 `ArcanePluginCommands` 表，未知接口返回空指针。表、UTF-8 字符串和上下文由插件持有至实例销毁。命令在窗口线程调用，需要迅速返回，避免等待文件、网络或后台任务。异常不得跨过 C 接口。
 4. 仅记录稳定的事件和结果代码。不要把凭据、文件内容或完整路径放进日志。插件卸载后，旧的查询结果与回调地址失效。
 
+## 随插件提供界面语言
+
+在 `plugin.arcanenexus` 的根对象中加入以下字段。每个路径从插件包根目录开始。对应文件是 UTF-8 JSON 对象，包含一层稳定键和字符串值。示例见 [中文](../examples/RenderRoutes/Locales/zh-CN.json)和[英文](../examples/RenderRoutes/Locales/en-US.json)。
+
+```json
+{
+  "textKey": "example.render.routes",
+  "localization": {
+    "default": "en-US",
+    "resources": {"en-US": "Locales/en-US.json", "zh-CN": "Locales/zh-CN.json"}
+  }
+}
+```
+
+`textKey` 可选。清单中的名称、分类、简介和用法分别对应此前缀加上 `.Name`、`.Category`、`.Description`、`.Usage`。插件自己的词条应使用私有键。以 `Workbench.` 开头的键用于宿主界面，同一键不能由两个来源同时登记。插件 ID、命令和工具名、文件内容、用户输入与业务结果均保持原值。
+
+启用时，宿主按本次启用代次登记语言资源。收到的 `language` 为宿主界面语言，`supported` 是该插件声明的语言列表，`locale` 是按完整标签、基础语言、默认语言依次匹配到的资源。查词时缺失的键从默认语言补齐。登记一种语言不会翻译宿主的其他界面。切换语言后，宿主向本代发送新快照。停用时自动撤回。重新启用从当前语言开始。
+
+- C 接口在 `query` 收到 `ARCANE_PLUGIN_LANGUAGE_V1` 时返回 `ArcanePluginLanguage`。表与上下文由插件持有至销毁。每次 `changed` 都接收完整的 `ArcaneLanguageView`，所有字段仅在这次回调期间可借用。成功返回 `ARCANE_PLUGIN_OK`，失败返回 `ARCANE_PLUGIN_FAILED`。禁止等待窗口、直接触碰控件或把异常带出 ABI。
+- [C++ 示例](../examples/RenderRoutes/RenderRoutes.cpp)在实例中保存 `ArcanePluginLanguage language_ = arcane::sdk::Language(*this)`，由 `Query` 返回其地址。实现 `void LanguageChanged(arcane::sdk::LanguageSnapshot value)` 接收自有副本。每次工具调用读取一次快照，使用 `value.Text("example.render.routes.Lookup")` 取词，必要时传第二个参数指定缺词回退。语言切换不重放在途调用。进程内和本地独立进程共用这套接口。
+- [Python 示例](../examples/RenderRoutesPython/main.py)使用 `@plugin.on_language_changed` 接收不可变的语言快照，调用 `plugin.language.text(key)` 查词。[TypeScript 示例](../examples/RenderRoutesTS/main.mts)通过 `onLanguageChanged(state)` 接收通知，调用 `ctx.language.text(key)` 查词。
+
+按下方独立进程步骤安装任一示例。切换中英文后分别查询批次 `7319`，进度提示应为“正在核对渲染批次”或“Checking render batch”。两次的队列和回执应相同。停用插件，切到另一种语言再启用，首个查询应使用这时的语言。
+
 ## 按页面登记快捷键
 
 只想为某类已存在的页面提供命令时，插件可以在 `query` 中按 `ARCANE_PLUGIN_SHORTCUTS_V1`（`arcane.page.shortcuts/1`）返回 `ArcanePageShortcuts`。宿主在启用时读取 `commands_json`，以插件 ID 为每个本地命令和分类加前缀。未登记快捷键的插件照常加载。下例中的 F8 是测试键位，省略 `key` 则由用户自行分配。
@@ -113,6 +137,7 @@ python Python/dev.py pack build/routes/package/Release build/Routes.arcplugin
 python Python/dev.py pack examples/RenderRoutesPython build/RoutesPython.arcplugin
 tsc --target es2022 --module nodenext --strict --outDir build/routes-ts examples/RenderRoutesTS/main.mts
 Copy-Item -LiteralPath examples/RenderRoutesTS/plugin.arcanenexus -Destination build/routes-ts
+Copy-Item -LiteralPath examples/RenderRoutesTS/Locales -Destination build/routes-ts -Recurse
 python Python/dev.py pack build/routes-ts build/RoutesTS.arcplugin
 ```
 

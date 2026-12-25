@@ -5,7 +5,8 @@ from dataclasses import dataclass
 import inspect
 from pathlib import Path
 import re
-from typing import Callable
+from types import MappingProxyType
+from typing import Callable, Mapping
 
 from .context import Context, PluginError, PluginInfo, _path
 from .tasks import Task, TaskCancelled
@@ -14,7 +15,34 @@ from .environment import check_requirements
 from .web import load_web_document
 
 __all__ = ["Context", "OpenView", "Plugin", "PluginError", "PluginInfo", "Task", "TaskCancelled", "ToolContext",
-           "ApplicationError", "Event", "Frame", "app", "check_requirements"]
+           "ApplicationError", "Event", "Frame", "Language", "app", "check_requirements"]
+
+
+@dataclass(frozen=True)
+class Language:
+    """One immutable, plugin-scoped snapshot. language is the host UI tag,
+    locale is the selected resource tag (empty if none), and supported lists
+    the package's declarations. strings already includes host-resolved fallback.
+    """
+    language: str
+    locale: str
+    supported: tuple[str, ...]
+    strings: Mapping[str, str]
+
+    def text(self, key: str, fallback: str | None = None) -> str:
+        """Return the localized value, caller's fallback or stable key."""
+        return self.strings.get(key, key if fallback is None else fallback)
+
+    @classmethod
+    def _from_host(cls, state: dict) -> Language:
+        language, locale = state["language"], state["locale"]
+        supported, strings = state["supported"], state["strings"]
+        if (not isinstance(language, str) or not language or not isinstance(locale, str)
+                or not isinstance(supported, list) or not all(isinstance(tag, str) for tag in supported)
+                or (locale not in supported if supported else locale != "")
+                or not isinstance(strings, dict) or not all(isinstance(value, str) for value in strings.values())):
+            raise PluginError("invalid_plugin_language")
+        return cls(language, locale, tuple(supported), MappingProxyType(dict(strings)))
 
 
 class ToolContext:
@@ -123,6 +151,8 @@ class Plugin:
         self._integers = set()
         self._objects = Publications()
         self._cleanup = None
+        self._language = None
+        self._language_changed = None
         self._id = None
 
     def _declaring(self):
@@ -270,6 +300,34 @@ class Plugin:
             return function
         return register
 
+    @property
+    def language(self) -> Language:
+        """Read the latest snapshot. Retain one value for consistent multi-key reads."""
+        if self._language is None:
+            raise PluginError("plugin_language_unavailable")
+        return self._language
+
+    def on_language_changed(self, function: Callable[[Language], None]):
+        """Declare a synchronous hook for startup and every host language change.
+
+        Runs on the worker control thread. Only update local presentation state.
+        Do not block or invoke a host service from this callback.
+        """
+        self._declaring()
+        _handler(function, 1)
+        if self._language_changed is not None:
+            raise PluginError("语言变更回调已登记")
+        self._language_changed = function
+        return function
+
+    def _set_language(self, state):
+        value = Language._from_host(state)
+        if self._language == value:
+            return
+        self._language = value
+        if self._language_changed:
+            self._language_changed(value)
+
     def on_disable(self, function):
         """Register a no-argument cleanup hook. It cannot run after a forced kill."""
         self._declaring()
@@ -300,9 +358,11 @@ class Plugin:
         self._integers = integers
         self._settings = (dict(declaration, fields=fields), handler)
 
-    def _enable(self, plugin_id):
+    def _enable(self, plugin_id, language=None):
         self._declaring()
         self._id = plugin_id
+        if language is not None:
+            self._set_language(language)
         result = {
             "views": [dict(info, id=f"{plugin_id}.{key}") for key, info in self._views.items()],
             "commands": [dict(info, id=f"{plugin_id}.{key}") for key, (info, _) in self._commands.items()],
@@ -377,7 +437,11 @@ class Plugin:
         return {"result": result}
 
     def _disable(self):
-        self._objects.close()
-        cleanup, self._cleanup = self._cleanup, None
-        if cleanup:
-            cleanup()
+        self._language_changed = None
+        try:
+            self._objects.close()
+            cleanup, self._cleanup = self._cleanup, None
+            if cleanup:
+                cleanup()
+        finally:
+            self._language = None

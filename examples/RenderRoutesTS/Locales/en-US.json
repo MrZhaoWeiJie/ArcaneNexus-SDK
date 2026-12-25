@@ -1,0 +1,8 @@
+{
+  "example.routes.ts.Name": "Render Queue · TypeScript",
+  "example.routes.ts.Category": "Render management",
+  "example.routes.ts.Description": "Look up a render batch in this plugin's sample records.",
+  "example.routes.ts.Usage": "Ask the agent which queue received batch 7319 and what its receipt code was.",
+  "example.routes.ts.Lookup": "Checking render batch",
+  "example.routes.ts.Missing": "Render batch not found"
+}

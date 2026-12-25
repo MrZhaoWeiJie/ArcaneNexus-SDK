@@ -2,14 +2,89 @@
 
 #include "ArcanePlugin.h"
 #include "ArcaneServices.h"
+#include <map>
 #include <memory>
 #include <utility>
 #include <string_view>
 #include <string>
 #include <exception>
+#include <vector>
 
 namespace arcane::sdk
 {
+// A plugin-owned value. An operation may keep its own snapshot after a
+// switch. The next operation should read the latest one from its instance.
+struct LanguageSnapshot
+{
+    std::string language, locale;
+    std::vector<std::string> supported;
+    std::map<std::string, std::string, std::less<>> strings;
+
+    std::string Text(std::string_view key, std::string_view fallback = {}) const
+    {
+        auto it = strings.find(key);
+        return it != strings.end() ? it->second : std::string(fallback.empty() ? key : fallback);
+    }
+};
+
+// Store this table in the plugin instance and return it from Query for
+// ARCANE_PLUGIN_LANGUAGE_V1. Owner::LanguageChanged(LanguageSnapshot) receives
+// an owned copy. Synchronize publication if background callers also read it.
+template<class Owner>
+ArcanePluginLanguage Language(Owner& owner) noexcept
+{
+    return {sizeof(ArcanePluginLanguage), &owner,
+        [](void* opaque, ArcaneLanguageView const* view) noexcept -> int32_t {
+            if (!opaque || !view || view->size < sizeof(*view) || !view->language || !view->locale ||
+                (view->supportedCount && !view->supported) || (view->stringCount && !view->strings))
+                return ARCANE_PLUGIN_FAILED;
+            try {
+                LanguageSnapshot value;
+                value.language = view->language;
+                value.locale = view->locale;
+                for (size_t i = 0; i < view->supportedCount; ++i)
+                {
+                    if (!view->supported[i]) return ARCANE_PLUGIN_FAILED;
+                    value.supported.emplace_back(view->supported[i]);
+                }
+                for (size_t i = 0; i < view->stringCount; ++i)
+                {
+                    auto const& pair = view->strings[i];
+                    if (!pair.key || !pair.value || !value.strings.emplace(pair.key, pair.value).second)
+                        return ARCANE_PLUGIN_FAILED;
+                }
+                static_cast<Owner*>(opaque)->LanguageChanged(std::move(value));
+                return ARCANE_PLUGIN_OK;
+            }
+            catch (...) { return ARCANE_PLUGIN_FAILED; }
+        }};
+}
+
+// The controller and the native worker adapt the same resolved JSON value.
+// Plugins that consume the C view need no JSON library or host allocator.
+template<class Json>
+int32_t NotifyLanguage(ArcanePluginLanguage const& api, Json const& state) noexcept
+{
+    if (api.size < sizeof(api) || !api.changed) return ARCANE_PLUGIN_FAILED;
+    try {
+        auto const& tags = state.at("supported");
+        auto const& values = state.at("strings");
+        if (!tags.is_array() || !values.is_object()) return ARCANE_PLUGIN_FAILED;
+        auto string = [](Json const& item) { return item.template get_ref<std::string const&>().c_str(); };
+        std::vector<char const*> supported;
+        std::vector<ArcaneLanguageText> strings;
+        supported.reserve(tags.size());
+        strings.reserve(values.size());
+        for (auto const& tag : tags) supported.push_back(string(tag));
+        for (auto it = values.cbegin(); it != values.cend(); ++it)
+            strings.push_back({it.key().c_str(), string(it.value())});
+        ArcaneLanguageView view{sizeof(ArcaneLanguageView), string(state.at("language")), string(state.at("locale")),
+            supported.size(), supported.data(), strings.size(), strings.data()};
+        return api.changed(api.context, &view);
+    }
+    catch (...) { return ARCANE_PLUGIN_FAILED; }
+}
+
 // An owning handle is never copied. Destroy plugin-owned objects before the
 // lease. Borrow() may only be used until Reset(), including during cleanup.
 class ServiceLease final

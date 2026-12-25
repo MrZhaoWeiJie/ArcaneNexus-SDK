@@ -8,6 +8,7 @@
 #define ARCANE_PLUGIN_ENTRY_NAME "ArcanePluginEntry"
 #define ARCANE_PLUGIN_COMMANDS_V1 "arcane.commands/1"
 #define ARCANE_PLUGIN_SHORTCUTS_V1 "arcane.page.shortcuts/1"
+#define ARCANE_PLUGIN_LANGUAGE_V1 "arcane.plugin.language/1"
 
 #if defined(_WIN32)
 #define ARCANE_PLUGIN_EXPORT __declspec(dllexport)
@@ -74,6 +75,36 @@ static inline int ArcanePluginCompatible(const ArcaneHostApi* host, const Arcane
     return host && plugin && host->size >= sizeof(ArcaneHostApi) && plugin->size >= sizeof(ArcanePluginApi)
         && host->abi == ARCANE_PLUGIN_ABI && plugin->abi == ARCANE_PLUGIN_ABI;
 }
+
+/* Optional ARCANE_PLUGIN_LANGUAGE_V1. The host resolves the manifest's
+   localization resources before notifying this activation, initially and on
+   UI language changes. language is the host tag, locale the selected resource
+   tag. strings includes per-key fallback. Every pointer in this view is
+   borrowed for the call only. Copy values needed by concurrent work. */
+typedef struct ArcaneLanguageText {
+    const char* key;
+    const char* value;
+} ArcaneLanguageText;
+
+typedef struct ArcaneLanguageView {
+    uint32_t size;
+    const char* language;
+    const char* locale;
+    size_t supportedCount;
+    const char* const* supported;
+    size_t stringCount;
+    const ArcaneLanguageText* strings;
+} ArcaneLanguageView;
+
+/* The plugin owns this table through destroy. Run on the host control thread
+   or in the worker, never directly access UI or wait on it. Return
+   ARCANE_PLUGIN_OK after accepting the new snapshot. No exception crosses
+   the boundary. No registration remains after the activation is withdrawn. */
+typedef struct ArcanePluginLanguage {
+    uint32_t size;
+    void* context;
+    int32_t (ARCANE_PLUGIN_CALL *changed)(void* context, const ArcaneLanguageView* view);
+} ArcanePluginLanguage;
 
 /* Optional worker Web pages. views_json is a UTF-8 array matching the web
    declaration schema. call runs off the UI thread and borrows every pointer.

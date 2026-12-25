@@ -8,6 +8,17 @@
     "usage": "启用后打开项目，从「＋」、帮助菜单或导航栏打开「项目概览」。便笺保存在本项目的插件数据目录。需要 Python 3.10 或更高版本。",
     "runtime": "python",
     "sdkVersion": 1,
-    "platforms": ["Windows", "HarmonyOS"],
-    "module": "main.py"
+    "platforms": [
+        "Windows",
+        "HarmonyOS"
+    ],
+    "module": "main.py",
+    "textKey": "example.projectpulse",
+    "localization": {
+        "default": "en-US",
+        "resources": {
+            "en-US": "Locales/en-US.json",
+            "zh-CN": "Locales/zh-CN.json"
+        }
+    }
 }

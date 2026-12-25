@@ -1,40 +1,40 @@
 <!doctype html>
 <html lang="zh-CN">
-<title>项目概览</title>
+<title data-label="Name"></title>
 <link rel="stylesheet" href="style.css">
 <body>
 <header>
-  <div><p class="brand"><svg width="28" height="16" viewBox="0 0 28 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M0 9h6l4-7 5 12 4-8 2 3h7"/></svg>PROJECT PULSE</p><h1 id="project">正在读取…</h1></div>
-  <button id="reload">重新读取</button>
+  <div><p class="brand"><svg width="28" height="16" viewBox="0 0 28 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M0 9h6l4-7 5 12 4-8 2 3h7"/></svg>PROJECT PULSE</p><h1 id="project">…</h1></div>
+  <button id="reload" data-label="Reload"></button>
 </header>
 <dl>
-  <div><dt>项目文件</dt><dd id="files">—</dd></div>
-  <div><dt>可见会话</dt><dd id="count">—</dd></div>
-  <div><dt>已启用插件</dt><dd id="plugins">—</dd></div>
+  <div><dt data-label="Files"></dt><dd id="files">—</dd></div>
+  <div><dt data-label="Sessions"></dt><dd id="count">—</dd></div>
+  <div><dt data-label="Plugins"></dt><dd id="plugins">—</dd></div>
 </dl>
 <div class="inventory">
   <div>
-    <div class="heading"><h2>文件分布</h2><span role="status" id="summary">按扩展名统计，只读取文件名。</span></div>
-    <button id="analyze">统计文件类型</button>
-    <button id="cancel" hidden>取消统计</button>
+    <div class="heading"><h2 data-label="Distribution"></h2><span role="status" id="summary"></span></div>
+    <button id="analyze" data-label="Analyze"></button>
+    <button id="cancel" hidden data-label="Cancel"></button>
   </div>
-  <progress id="progress" aria-label="统计进度" max="1" hidden></progress>
+  <progress id="progress" max="1" hidden></progress>
   <ul id="types"></ul>
 </div>
 <section>
 <div>
-<label for="note">项目便笺</label>
-<textarea id="note" aria-label="项目便笺" placeholder="下次打开项目时，接着做什么？" rows="3" disabled></textarea>
+<label for="note" data-label="Note"></label>
+<textarea id="note" rows="3" disabled></textarea>
 <footer>
-  <button id="save" disabled>保存便笺</button>
-  <button id="discuss" disabled>引用选中文字</button>
-  <span id="status" role="status">正在读取…</span>
+  <button id="save" disabled data-label="Save"></button>
+  <button id="discuss" disabled data-label="Discuss"></button>
+  <span id="status" role="status">…</span>
 </footer>
 </div>
-  <div><h2>会话标题</h2><ul id="sessions"></ul></div>
+  <div><h2 data-label="Titles"></h2><ul id="sessions"></ul></div>
 </section>
-<details id="preview"><summary>查看文件路径</summary><ul id="paths"></ul></details>
-<details><summary>便笺保存位置</summary><code id="folder"></code></details>
+<details id="preview"><summary data-label="Paths"></summary><ul id="paths"></ul></details>
+<details><summary data-label="Folder"></summary><code id="folder"></code></details>
 <script src="main.js"></script>
 </body>
 </html>

@@ -45,7 +45,7 @@
 | `shortcuts` | 快捷键命令 ID 列表 `commands`、分类数 `category_count` |
 | `workbench` | `revision`、`webview`、当前作用域可用的 `views`，含 `id`、`label`、`project_only`、`container` |
 | `workbench.settings` | 可见顶层设置分区路径 `sections`，不读取任何设置值 |
-| `workbench.language` | 当前 `language`，值为 `zh` 或 `en` |
+| `workbench.language` | 调用开始时宿主的 `language`（如 `zh-CN`、`en-US`）与本插件已登记的 `supported` 语言列表。运行期间的切换通过 `@plugin.on_language_changed` 送达，按 [语言系统契约](StableAPI.md) 处理 |
 | `workbench.appearance` | `profile_id` 和 `mode`，后者为 `system`、`light` 或 `dark` |
 
 项目级子系统只对应发起请求的挂载项目，`global` 下 `ctx.subsystems` 为空。

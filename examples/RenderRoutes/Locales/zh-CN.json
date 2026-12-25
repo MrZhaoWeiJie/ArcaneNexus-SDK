@@ -1,0 +1,10 @@
+{
+    "example.render.routes.Name": "渲染队列查询",
+    "example.render.routes.Category": "渲染管理",
+    "example.render.routes.Description": "向项目会话提供渲染批次查询，使用随插件提供的示例记录。",
+    "example.render.routes.Usage": "启用后在项目里问 Agent「请通过已安装的本地插件查渲染批次 7319 分配到哪条渲染队列，签收码是多少？」无需打开页面或配置 MCP。",
+    "example.render.routes.Lookup": "正在核对渲染批次",
+    "example.render.routes.Invalid": "请提供四位渲染批次号",
+    "example.render.routes.Receipt": "无法生成批次回执",
+    "example.render.routes.Missing": "示例台账未登记该渲染批次"
+}

@@ -38,6 +38,36 @@ function page(interactive = false) {
   };
 }
 
+test("scoped locale, late snapshots, switch, unsubscribe and teardown", async () => {
+  const p = page(), api = p.api.language, seen = [];
+  const state = {language:"en-US",locale:"en-US",supported:["en-US","zh-CN"],strings:{title:"Alert"}};
+  const value = api.current();
+  const listener = api.onChanged(v=>seen.push([v.language,v.text("title")]));
+  assert.equal(p.requests.length,1);
+  assert.equal(p.requests[0].op,"language");
+  p.send({refreshLanguage:true});
+  p.reply(p.requests[1],{...state,language:"zh-CN",locale:"zh-CN",strings:{title:"提醒"}});
+  p.reply(p.requests[0],state);
+  const initial = await value, unsubscribe = await listener;
+  assert.ok(Object.isFrozen(initial) && Object.isFrozen(initial.supported) && Object.isFrozen(initial.strings));
+  assert.equal(initial.text("title"),"提醒");
+  assert.equal(initial.text("constructor"),"constructor");
+  assert.equal(initial.text("missing","default"),"default");
+  p.send({refreshLanguage:true});
+  p.reply(p.requests[2],state);
+  await tick();
+  assert.deepEqual(seen,[["zh-CN","提醒"],["en-US","Alert"]]);
+  unsubscribe();
+  p.send({refreshLanguage:true});
+  assert.equal(p.requests.length,3);
+  const pending = api.current();
+  p.close();
+  p.reply(p.requests[3],state);
+  await assert.rejects(pending,{name:"AbortError"});
+  await assert.rejects(api.current(),{name:"AbortError"});
+  assert.equal(seen.length,2);
+});
+
 test("focused mode dispatch, rebinding and stale acknowledgements", async () => {
   const p = page(true), view = p.api.view, seen = [];
   const key = (fields = {}) => {
@@ -386,11 +416,57 @@ test("concurrent starts retain all task handles and stop on close", async () => 
   for (const handle of handles) await assert.rejects(handle.result, {name: "AbortError"});
 });
 
+function pulseLanguage() {
+  let change;
+  return {
+    switch(locale) {
+      const file = path.join(__dirname, "../examples/ProjectPulse/Locales",locale + ".json");
+      const strings = JSON.parse(fs.readFileSync(file,"utf8"));
+      change({locale,text:key=>{ assert.ok(Object.hasOwn(strings,key), key); return strings[key]; }});
+    },
+    async onChanged(callback) { change = callback; this.switch("zh-CN"); }
+  };
+}
+
+function pulseDocument(getElementById) {
+  const label = getElementById("reload");
+  label.dataset = {label:"Reload"};
+  return {documentElement:{},getElementById,querySelectorAll:()=>[label],createElement:()=>({})};
+}
+
+test("ProjectPulse settings translate without loading or submitting a second time", async () => {
+  const source = fs.readFileSync(path.join(__dirname,"../examples/ProjectPulse/main.py"),"utf8");
+  const script = source.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const nodes = {"#title":{}, "#sample":{}, "#change":{}, "#status":{}};
+  const document = {documentElement:{},querySelector:id=>nodes[id]};
+  const language = pulseLanguage();
+  let reads = 0, writes = 0;
+  const settings = {
+    async read() { reads++; return {value:true,revision:"abc"}; },
+    async write(key,value,rev) {
+      assert.deepEqual([key,value,rev],["showPaths",false,"abc"]);
+      writes++;
+      return {value,revision:"def"};
+    }
+  };
+  vm.runInNewContext(script,{document,arcane:{language,settings}});
+  await tick();
+  assert.equal(nodes["#sample"].textContent,"素材/场景/夜航.png");
+  language.switch("en-US");
+  assert.equal(nodes["#sample"].textContent,"Assets/Scenes/Night.png");
+  assert.equal(nodes["#change"].textContent,"Toggle relative paths");
+  await nodes["#change"].onclick();
+  assert.equal(nodes["#sample"].textContent,"Night.png");
+  language.switch("zh-CN");
+  assert.equal(nodes["#sample"].textContent,"夜航.png");
+  assert.deepEqual([reads,writes],[1,1]);
+});
+
 test("ProjectPulse keeps a frozen UTF-16 excerpt and refuses stale offsets", async () => {
   const elements = new Map();
   function getElementById(id) {
     if (!elements.has(id)) elements.set(id, {
-      disabled: true, value:"", addEventListener() {}, focus() {}, replaceChildren() {}, toggleAttribute() {},
+      disabled: true, value:"", addEventListener() {}, focus() {}, replaceChildren() {}, toggleAttribute() {}, setAttribute() {},
       setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; }
     });
     return elements.get(id);
@@ -400,6 +476,7 @@ test("ProjectPulse keeps a frozen UTF-16 excerpt and refuses stale offsets", asy
   paths.replaceChildren=(...items)=>{paths.items=items;};
   let reveal, sent, changed;
   const arcane = {
+    language:pulseLanguage(),
     async on(name,fn) { assert.equal(name,"settings.changed"); changed=fn; },
     query:async () => ({items:[{label:"图纸/夜航.png"}]}),
     view: { onReveal(fn) { reveal = fn; }, onShortcut() {}, submitSelection(data) { sent=data; } },
@@ -408,7 +485,7 @@ test("ProjectPulse keeps a frozen UTF-16 excerpt and refuses stale offsets", asy
       : {note:"🌙 夜航 · 镜头", revision:"abc", sessions:[], showPaths:true,startView:"overview"}
   };
   const script = fs.readFileSync(path.join(__dirname, "../examples/ProjectPulse/Web/main.js"), "utf8");
-  vm.runInNewContext(script, {document:{getElementById, createElement: () => ({})}, arcane});
+  vm.runInNewContext(script, {document:pulseDocument(getElementById), arcane});
   await tick();
   note.setSelectionRange(3, 5);
   await getElementById("discuss").onclick();
@@ -422,7 +499,17 @@ test("ProjectPulse keeps a frozen UTF-16 excerpt and refuses stale offsets", asy
   assert.equal(note.selectionEnd,0);
   assert.match(getElementById("status").textContent,/已变化/);
   note.value="未提交的便笺";
+  note.oninput();
+  note.setSelectionRange(1,3);
   getElementById("preview").open=true;
+  arcane.language.switch("en-US");
+  assert.equal(getElementById("reload").textContent,"Reload");
+  assert.equal(getElementById("status").textContent,"Unsaved draft");
+  assert.equal(note.value,"未提交的便笺");
+  assert.deepEqual([note.selectionStart,note.selectionEnd],[1,3]);
+  assert.equal(getElementById("preview").open,true);
+  arcane.language.switch("zh-CN");
+  assert.equal(getElementById("status").textContent,"草稿尚未保存");
   await changed({key:"showPaths",scope:"a"});
   assert.equal(note.value,"未提交的便笺");
   assert.equal(paths.items[0].textContent,"夜航.png");
@@ -448,13 +535,14 @@ test("ProjectPulse follows the final cursor even for long multibyte names", asyn
   const elements = new Map();
   function getElementById(id) {
     if (!elements.has(id)) elements.set(id,{
-      addEventListener(){},toggleAttribute(){},removeAttribute(){},replaceChildren(...items){this.children=items;}
+      addEventListener(){},toggleAttribute(){},setAttribute(){},removeAttribute(){},replaceChildren(...items){this.children=items;}
     });
     return elements.get(id);
   }
   const names = Array.from({length:4098},(_,i)=>"名".repeat(60)+i+".txt");
   let received, pages=0;
   const arcane = {
+    language:pulseLanguage(),
     view:{onReveal(){},onShortcut(){}}, paths:{getPluginPath:async()=>"demo"},
     invoke:async()=>({note:"",sessions:[]}), on:async()=>()=>{},
     query:async(_,args)=>{
@@ -470,7 +558,7 @@ test("ProjectPulse follows the final cursor even for long multibyte names", asyn
     }
   };
   const script = fs.readFileSync(path.join(__dirname, "../examples/ProjectPulse/Web/main.js"),"utf8");
-  vm.runInNewContext(script,{document:{getElementById,createElement:()=>({})},arcane,AbortController});
+  vm.runInNewContext(script,{document:pulseDocument(getElementById),arcane,AbortController});
   await tick();
   await getElementById("analyze").onclick();
   assert.equal(pages,17);

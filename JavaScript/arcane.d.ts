@@ -6,6 +6,15 @@ declare namespace ArcaneNexus {
   type Args = Record<string, Json>;
   type Unsubscribe = () => void;
   type Listener<T> = (data: T) => void | Promise<void>;
+  /** The host UI language and the actual resource locale (empty without resources).
+   * Strings are already resolved against this package's default locale. */
+  interface Language {
+    readonly language:string;
+    readonly locale:string;
+    readonly supported:readonly string[];
+    readonly strings:Readonly<Record<string,string>>;
+    text(key:string,fallback?:string):string;
+  }
 
   interface ViewInfo<T = Json> {
     type: string;
@@ -112,6 +121,11 @@ declare namespace ArcaneNexus {
   /** Settings page transport. Signed int64 values use decimal strings in the Web UI. */
   interface SettingResult {value:boolean | string | number; revision?:Json}
   interface SDK {
+    readonly language: {
+      current():Promise<Language>;
+      /** Called immediately with this plugin's snapshot and after each language change. */
+      onChanged(callback:Listener<Language>):Promise<Unsubscribe>;
+    };
     readonly settings: {
       read(key:string):Promise<SettingResult>;
       stage(key:string,value:SettingResult["value"],expectedRevision?:Json):Promise<true>;

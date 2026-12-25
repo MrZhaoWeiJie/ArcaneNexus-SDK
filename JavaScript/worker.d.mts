@@ -1,5 +1,16 @@
 export type Packet = {value:unknown,bytes?:Uint8Array};
+/** The host UI language and the actual resource locale (empty without resources).
+ * Strings are already resolved against this package's default locale. */
+export interface Language {
+  readonly language:string;
+  readonly locale:string;
+  readonly supported:readonly string[];
+  readonly strings:Readonly<Record<string,string>>;
+  text(key:string,fallback?:string):string;
+}
 export interface Context {
+  /** Immutable snapshot captured when this request started. */
+  readonly language:Language;
   readonly signal:AbortSignal;
   readonly scope?:string;
   readonly owner_session?:string;
@@ -35,7 +46,9 @@ export interface Settings {
 export interface Plugin {
   settings?:Settings;
   id:string;
-  enable?(directory:string):void|Promise<void>;
+  enable?(directory:string,language:Language):void|Promise<void>;
+  /** After enable and on host language changes. Update local UI state only. */
+  onLanguageChanged?(state:Language):void|Promise<void>;
   disable?():void|Promise<void>;
   methods?:Record<string, Handler>;
   tasks?:Record<string, Handler>;

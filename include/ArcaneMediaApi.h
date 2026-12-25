@@ -85,7 +85,7 @@ typedef struct ArcaneMediaApi {
    frame. Coordinates are pixels after rotation and maxEdge scaling, origin
    top left. The final width and height both zero preserve the crop size.
    Two positive values fit it to exactly those dimensions after cropping.
-   readWav seeks an audio decoder, returning a PCM16 WAVE clip of up to 60 s at
+   readWav seeks an audio decoder, returning a PCM16 WAVE clip within RIFF limits at
    16000/24000/48000 Hz, one or two channels. Seek before the next read after
    a clip. Both return ARCANE_MEDIA_END when no sample is available. Output
    frame bytes are the encoded file, with actual presentation time and duration. */

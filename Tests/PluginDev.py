@@ -62,6 +62,27 @@ class PluginDev(unittest.TestCase):
         self.assertNotIn('src="main.js"', page["html"])
         self.assertIn("ArcaneNexus", result["result"]["message"])
 
+    def test_localized_package(self):
+        self.cli("pack", SDK / "examples/RenderRoutesPython", self.output)
+        with zipfile.ZipFile(self.output) as package:
+            self.assertEqual(set(package.namelist()),
+                             {"plugin.arcanenexus","main.py","Locales/en-US.json","Locales/zh-CN.json"})
+            package.extractall(self.source)
+        path = self.source / "plugin.arcanenexus"
+        data = json.loads(path.read_bytes())
+        invalid = self.root / "invalid.arcplugin"
+        for tag, resource in (("en-us","Locales/en-US.json"), ("en-US","Locales/missing.json"),
+                              ("en-US","../outside.json"), ("zh-CN","Locales/zh-CN.json"),
+                              ("en-US","main.py")):
+            spec = {"default":"en-US", "resources":{tag:resource}}
+            path.write_text(json.dumps(dict(data,localization=spec)),encoding="utf-8")
+            self.cli("pack", self.source, invalid, ok=False)
+        path.write_text(json.dumps(data),encoding="utf-8")
+        for rows in ('{"a":"A","a":"B"}', '{"a":3}', '{}', '{"k..ey":"hello"}', '{"k":""}'):
+            (self.source / "Locales/en-US.json").write_text(rows,encoding="utf-8")
+            self.cli("pack", self.source, invalid, ok=False)
+            self.assertFalse(invalid.exists())
+
     def test_language_only_plugin(self):
         source = SDK / "examples/ClangdLite"
         self.cli("pack", source, self.output)
@@ -102,7 +123,7 @@ class PluginDev(unittest.TestCase):
         source = SDK / "examples/ProjectPulse"
         self.cli("pack", source, self.output)
         with zipfile.ZipFile(self.output) as package:
-            self.assertEqual(set(package.namelist()), FILES)
+            self.assertEqual(set(package.namelist()), FILES | {"Locales/en-US.json","Locales/zh-CN.json"})
             for item in package.infolist():
                 self.assertEqual(item.external_attr & 0x400, 0)
                 self.assertFalse(item.flag_bits & 1)

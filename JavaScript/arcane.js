@@ -70,6 +70,11 @@
       return;
     }
     if (data.refreshShortcuts === true) { refreshBindings(); return; }
+    if (data.refreshLanguage === true) {
+      selectedLanguage = undefined;
+      if (languageObservers.size) readLanguage().catch(error => { if (!closed) console.error(error); });
+      return;
+    }
     if (typeof data.event === "string") {
       for (const channel of subscriptions.values()) {
         if (channel.id === data.event) channel.dispatch(data.data);
@@ -124,6 +129,61 @@
     for (const listener of [...listeners]) {
       if (listener.name === name && listeners.has(listener)) deliver(listener.callback, data);
     }
+  }
+
+  function languageSnapshot({language, locale, supported, strings}) {
+    if (typeof language !== "string" || !language || typeof locale !== "string" ||
+        !Array.isArray(supported) || supported.some(tag => typeof tag !== "string") ||
+        (supported.length ? !supported.includes(locale) : locale !== "") ||
+        !strings || typeof strings !== "object" || Array.isArray(strings) ||
+        Object.values(strings).some(value => typeof value !== "string"))
+      throw Error("invalid_plugin_language");
+    const values = Object.freeze({...strings});
+    return Object.freeze({language, locale, supported:Object.freeze([...supported]), strings:values,
+      text:(key, fallback=key) => Object.hasOwn(values,key) ? values[key] : fallback});
+  }
+
+  let selectedLanguage;
+  const languageObservers = new Set();
+  function publishLanguage(observer, value) {
+    if (languageObservers.has(observer) && observer.tag !== value.language) {
+      observer.tag = value.language;
+      deliver(observer.callback, value);
+    }
+  }
+
+  function readLanguage() {
+    if (closed) return Promise.reject(gone());
+    if (selectedLanguage) return selectedLanguage;
+    const read = request({op:"language"}).then(state => {
+      if (closed) throw gone();
+      // Another invalidation may already have overtaken the pending reply.
+      if (read !== selectedLanguage) return readLanguage();
+      const value = languageSnapshot(state);
+      for (const observer of [...languageObservers]) publishLanguage(observer, value);
+      return value;
+    }).catch(error => {
+      if (selectedLanguage === read) selectedLanguage = undefined;
+      throw error;
+    });
+    selectedLanguage = read;
+    return read;
+  }
+
+  async function observeLanguage(callback) {
+    if (typeof callback !== "function") throw new TypeError("请提供语言变更回调");
+    const observer = {callback};
+    languageObservers.add(observer);
+    try {
+      const read = readLanguage();
+      const value = await read;
+      if (closed) throw gone();
+      if (selectedLanguage === read) publishLanguage(observer, value);
+    } catch (error) {
+      languageObservers.delete(observer);
+      throw error;
+    }
+    return () => languageObservers.delete(observer);
   }
 
   function pluginEvents() { return subscribe("plugin.events", route); }
@@ -438,6 +498,8 @@
     for (const name of subscriptions.keys()) unsubscribe(name);
     for (const finish of pending.values()) finish(gone());
     listeners.clear();
+    languageObservers.clear();
+    selectedLanguage = undefined;
     early.clear();
   }
 
@@ -446,6 +508,7 @@
   window.addEventListener("unload", close);
   Object.defineProperty(window, "arcane", {value: Object.freeze({
     query, startTask, file,
+    language: Object.freeze({current:readLanguage, onChanged:observeLanguage}),
     settings: Object.freeze({
       read: key => request({op:"query",name:"settings.read."+key,args:{op:"read"}}),
       stage: (key,value,expectedRevision) => request({op:"command",name:"settings.stage."+key,

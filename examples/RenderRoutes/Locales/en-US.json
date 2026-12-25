@@ -1,0 +1,10 @@
+{
+    "example.render.routes.Name": "Render Queue Lookup",
+    "example.render.routes.Category": "Render management",
+    "example.render.routes.Description": "Look up a render batch from a project conversation using the plugin’s sample records.",
+    "example.render.routes.Usage": "Ask the agent which queue received batch 7319 and what its receipt code was. No page or MCP setup is needed.",
+    "example.render.routes.Lookup": "Checking render batch",
+    "example.render.routes.Invalid": "Enter a four-digit render batch number.",
+    "example.render.routes.Receipt": "Could not create the batch receipt.",
+    "example.render.routes.Missing": "This render batch is missing from the sample records."
+}

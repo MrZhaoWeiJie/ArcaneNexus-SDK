@@ -14,7 +14,7 @@
 
 ## Python 快速开始
 
-在「设置 → 插件 → 从本地安装」选择 `ShotLedger-1.0.0.arcplugin` 或 [示例清单](../examples/ShotLedger/plugin.arcanenexus)，确认来源后启用。新建自己的插件时，可保留示例的目录结构，更换 ID、名称和业务逻辑。下面是一个可单独放进 `main.py` 的最小入口。
+在「设置 → 插件管理 → 从本地安装或更新」选择 `ShotLedger-1.0.0-alpha.1.arcplugin` 或 [示例清单](../examples/ShotLedger/plugin.arcanenexus)，核实来源后确认「安装并启用」。新建自己的插件时，可保留示例的目录结构，更换 ID、名称和业务逻辑。下面是一个可单独放进 `main.py` 的最小入口。
 
 ```python
 import arcane as anx

@@ -10,19 +10,21 @@
 
 ## Platforms and downloads
 
-**Windows Alpha 1.0 on GitHub is an optional prerelease for testing.** The Windows build is under Microsoft Store review. Once the listing goes live, we’ll add a Store link here and on the website.
+**Windows Alpha 1.0 on GitHub is an optional prerelease for testing.** The earlier Windows submission is under Microsoft Store review. Once the listing goes live, we’ll add a Store link here and on the website.
 
 | Platform | Availability |
 | --- | --- |
-| Windows x64 | Alpha 1.0 prerelease on GitHub. Microsoft Store review in progress. |
+| Windows x64 | [1.0.0-alpha.1 prerelease notes, installer and SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases) |
 | HarmonyOS PC | In development. No download yet. |
 | HarmonyOS tablet | In development. No download yet. |
 
-To try the Windows build, download `ArcaneNexus-1.0.0-alpha-Windows-x64-Setup.exe` from **Releases** and verify its checksum against `SHA256SUMS` on the same page.
+To try the Windows build, download `ArcaneNexus-1.0.0-alpha.1-Windows-x64-Setup.exe` from **Releases** and verify its checksum against `SHA256SUMS` on the same page.
 
 The standalone installer is unsigned. Windows may show an unknown publisher warning or block it. GitHub’s **Source code** archives contain only the SDK, documentation and examples.
 
-The standalone Windows x64 build and the MSIX package submitted for review (1.0.4.0) use the same plugin SDK (`1.0.0-alpha`). Use the SDK from this release. Native WinUI plugins must also match the interface version and build environment recorded in the native SDK’s `SDKInfo.json`.
+**Updating the workbench**　Starting with `1.0.0-alpha.1`, standalone installations check daily. Choose **Help → Check for updates** to check manually or turn off automatic checks. Download the indicated GitHub release, save your work, quit ArcaneNexus and disconnect the browser extension. Run the new installer without uninstalling first. If you have `1.0.0-alpha`, download the first update manually. Microsoft Store installations update through the Store.
+
+Use the SDK that matches your workbench release. Native WinUI plugins must also match the interface version and build environment recorded in the native SDK’s `SDKInfo.json`.
 
 ## Connect a model
 
@@ -33,9 +35,11 @@ You can use the local workspace offline. The workbench does not include a model 
 
 ## Build a plugin with an agent
 
-In a main project conversation on Windows, type **`/createplugin`**, a space and your request. You can also type `/` and select **Develop a workbench plugin**. Selecting the command fills in a draft. Work starts when you send it.
+In a main project conversation on Windows, type **`/createplugin`**, a space and your request. You can also type `/` and select **Build and install or update a plugin**. Selecting the command fills in a draft. Work starts when you send it.
 
 **Before you start**, extract the matching base SDK into `SDK/` in a trusted project. Check that you can open [ProjectPulse](examples/ProjectPulse/). Have Python 3.10 or later available, connect a model and enable built-in tools. The command requires **Full access** to tools. Your approval settings still apply.
+
+By default, the agent requests installation or an update after testing. Check the source and permissions before approving. New plugins are enabled automatically. The example below pauses for a code review. Omit the last sentence to continue directly to the installation request.
 
 **1. Build and test**
 
@@ -51,9 +55,9 @@ The workbench directs the agent to the built-in `arcane-plugin-development` guid
 /installplugin build/FileStats.arcplugin
 ```
 
-Use a project-relative path. In the Windows Alpha 1.0 build currently on GitHub, new plugins start disabled. Check the source and enable the plugin under **Settings → Plugins**. Open the statistics tab, add a test file and press F8. Check the count and both languages. Disable the plugin and verify that its navigation entry and shortcut disappear.
+Use a project-relative path. Starting with `1.0.0-alpha.1`, new plugins are enabled automatically when you approve installation. On `1.0.0-alpha`, enable the plugin under **Settings → Plugins**. Open the statistics tab, add a test file and press F8. Check the count and both languages. Disable the plugin and verify that its navigation entry and shortcut disappear.
 
-**Updating the same plugin** — Ask the agent to keep the manifest `id` unchanged and rebuild the package. Under **Settings → Plugins**, find the installed plugin and choose **⋯ → Update from file**. Select the new package. Its version and filename can change. You can update without uninstalling, and the plugin keeps its enabled or disabled state. **Reload** reads the installed copy.
+**Updating the same plugin** — Ask the agent to keep the manifest `id` unchanged and request an update after rebuilding. To update manually, under **Settings → Plugins**, find the installed plugin and choose **⋯ → Update from file**. Select the new package. Its version and filename can change. You can update without uninstalling, and the plugin keeps its enabled or disabled state. **Reload** reads the installed copy.
 
 If you only need an agent to call a script, start with [ShotLedger](examples/ShotLedger/main.py). For a standalone service, see [ShotDelivery](examples/ShotDelivery/) and `/createmcp`. These slash commands belong to ArcaneNexus. In another coding assistant, provide the SDK directory, an example and your request in plain language.
 
@@ -95,7 +99,7 @@ Expand each group for features and requirements in Windows x64 Alpha 1.0. Model 
 
 | Feature | How to use it |
 | --- | --- |
-| Plugin development | Send `/createplugin` with a brief in a main project conversation. The agent uses the matching SDK to develop and test the plugin. In this prerelease, request installation with `/installplugin` and enable new plugins separately. |
+| Plugin development | Send `/createplugin` with a brief in a main project conversation. The agent uses the matching SDK to develop and test the plugin and can request installation or an update. Use `/installplugin` for an existing package. |
 | Plugins and Python | Install, enable, disable and uninstall plugins in **Settings → Plugins**. Use the bundled Python runtime or go to **Python environments** to create a virtual environment, install dependencies and assign it to a plugin. |
 | Languages, appearance and shortcuts | Switch between English and Chinese, change the theme and adjust reading preferences. Rebind, clear or restore shortcuts for the workbench and plugins. |
 | Privacy and feedback | Work on local projects offline. Usage sharing is off by default. Online requests go to the service you choose. Use **Help → Report AI-generated content** to review and send an email yourself. |
@@ -236,7 +240,7 @@ Run the following commands in PowerShell from the writable root of the extracted
 ## Open a Python tab
 
 1. The Windows workbench includes a basic Python runtime. To use another version, add, create or assign an environment under **Settings → Python environments**. Standalone development commands need Python 3.10 or later. See the environment and dependencies section of the [Python SDK guide](docs/Python插件与SDK.md).
-2. Go to **Settings → Plugins → Install from file**. Select [examples/ProjectPulse/plugin.arcanenexus](examples/ProjectPulse/plugin.arcanenexus), check the source and enable the plugin.
+2. Go to **Settings → Plugins → Install or update from file**. Select [examples/ProjectPulse/plugin.arcanenexus](examples/ProjectPulse/plugin.arcanenexus), check the source and approve installation.
 3. Open a project and choose **+ → Project overview** on the tab bar. Save a note, close and reopen the tab, or select **Count file types**. The example keeps notes in the current project’s plugin data directory.
 
 To create and package your own plugin, replace `com.example.hello` with a stable ID you control.
@@ -246,7 +250,7 @@ python -B Python/dev.py new com.example.hello build/MyPanel
 python -B Python/dev.py pack build/MyPanel build/MyPanel.arcplugin
 ```
 
-Install and enable `build/MyPanel.arcplugin` and open it from the new tab menu. After changing the source, rebuild and use **Update from file** in the plugin settings. The entry script imports `arcane as anx`. The page can use `window.arcane` directly. The workbench loads the runtime, so distribute only your plugin code and resources.
+Install `build/MyPanel.arcplugin` and open it from the new tab menu. After changing the source, rebuild and use **Update from file** in the plugin settings. The entry script imports `arcane as anx`. The page can use `window.arcane` directly. The workbench loads the runtime, so distribute only your plugin code and resources.
 
 Further reading includes [creating and packaging](docs/Python插件快速开发.md), the [Python API](docs/Python插件与SDK.md), the [JavaScript API](docs/JavaScript插件SDK.md), [type definitions](JavaScript/arcane.d.ts), [static assets](docs/Python插件静态资源.md) and [project data paths](docs/Python插件运行时与路径.md).
 

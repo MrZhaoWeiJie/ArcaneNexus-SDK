@@ -10,19 +10,21 @@
 
 ## 平台与下载
 
-**GitHub 上的 Windows Alpha 1.0 是预发布测试版，参与测试完全自愿。** Microsoft Store 正在审核 Windows 版。商店版正式上架后，我们会在官网和本仓库提供下载链接。
+**GitHub 上的 Windows Alpha 1.0 是预发布测试版，参与测试完全自愿。** Microsoft Store 正在审核此前提交的版本。商店版正式上架后，我们会在官网和本仓库提供下载链接。
 
 | 平台 | 当前状态 |
 | --- | --- |
-| Windows x64 | Alpha 1.0 预发布测试版，Microsoft Store 审核中。 |
+| Windows x64 | [1.0.0-alpha.1 预发布说明、安装程序与 SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases) |
 | 鸿蒙 PC 版 | 正在制作中，暂未开放下载。 |
 | 鸿蒙平板版 | 正在制作中，暂未开放下载。 |
 
-自愿参加测试的用户可在 **Releases** 中下载 `ArcaneNexus-1.0.0-alpha-Windows-x64-Setup.exe`，并用同页的 `SHA256SUMS` 核对文件。
+自愿参加测试的用户可在 **Releases** 中下载`ArcaneNexus-1.0.0-alpha.1-Windows-x64-Setup.exe`，并用同页的 `SHA256SUMS` 核对文件。
 
 独立安装程序尚未进行代码签名，Windows 可能提示未知发布者或阻止运行。GitHub 自动生成的 Source code 压缩包只含 SDK、文档和示例。
 
-本次 Windows x64 独立安装版与送审的 MSIX 1.0.4.0 共用同一套插件 SDK（`1.0.0-alpha`）。开发插件请使用本次发布配套的 SDK。WinUI 原生插件还需匹配原生 SDK 的 `SDKInfo.json` 中记录的接口版本和编译环境。
+**更新工作台**　从 `1.0.0-alpha.1` 开始，独立安装版每天自动检查一次，也可在「帮助 → 检查更新」手动查询或关闭自动检查。找到新版后，前往 GitHub 下载对应版本，保存工作、退出玄枢并断开浏览器连接，直接运行新版安装程序。无需先卸载。`1.0.0-alpha` 用户第一次升级需手动下载。Microsoft Store 安装版通过商店更新。
+
+开发插件请使用与工作台配套的 SDK。WinUI 原生插件还需匹配原生 SDK 的 `SDKInfo.json` 中记录的接口版本和编译环境。
 
 ## 连接模型
 
@@ -33,9 +35,11 @@
 
 ## 让 Agent 开发插件
 
-在 Windows 工作台的项目主会话里，输入 **`/createplugin`**，空一格后写需求。也可以先输入 `/`，选择「开发工作台插件」。选中命令只会填入草稿，发送后才开始。
+在 Windows 工作台的项目主会话里，输入 **`/createplugin`**，空一格后写需求。也可以先输入 `/`，选择「开发并安装或更新插件」。选中命令只会填入草稿，发送后才开始。
 
 **准备工作**　把同版基础 SDK 解压到可信项目中的 `SDK/`，确认能打开 [ProjectPulse](examples/ProjectPulse/) 示例。准备 Python 3.10 或更新版本，连接可用模型，启用内置工具。该命令需要「完全访问」工具权限，具体操作仍按审批设置执行。
+
+默认情况下，Agent 在验证通过后会发起安装或更新请求。确认来源和权限后，新插件会自动启用。下面的例子特意要求先不安装，方便你检查代码。想一步完成，可以去掉最后的「先不安装」。
 
 **第一条消息，开发和检查**
 
@@ -51,9 +55,9 @@
 /installplugin build/FileStats.arcplugin
 ```
 
-这里用项目相对路径。GitHub 当前提供的 Windows Alpha 1.0 测试版初装默认停用。确认来源后，在「设置 → 插件管理」启用，打开统计页，新增一个测试文件再按 F8，核对计数和两种语言。停用后检查导航和快捷键是否撤回。
+这里用项目相对路径。从 `1.0.0-alpha.1` 开始，确认安装后新插件会自动启用。`1.0.0-alpha` 用户需在「设置 → 插件管理」手动启用。打开统计页，新增一个测试文件再按 F8，核对计数和两种语言。停用后检查导航和快捷键是否撤回。
 
-**更新同一个插件**　让 Agent 保留清单里的 `id`，修改后重新打包。在「设置 → 插件管理」找到原插件，选择「⋯ → 从本地更新」并选中新包。版本号和包名都可以改变，无需先卸载。更新会保留启用或停用状态。「重新加载」只会重新读取已经安装的副本。
+**更新同一个插件**　让 Agent 保留清单里的 `id`，修改后重新打包并申请更新。也可以在「设置 → 插件管理」找到原插件，选择「⋯ → 从本地更新」并选中新包。版本号和包名都可以改变，无需先卸载。更新会保留启用或停用状态。「重新加载」只会重新读取已经安装的副本。
 
 已有脚本只需要给 Agent 调用时，先看 [ShotLedger](examples/ShotLedger/main.py)。只需要独立服务时，参考 [ShotDelivery](examples/ShotDelivery/) 和 `/createmcp`。上述斜杠命令属于 ArcaneNexus 工作台，在别的编程助手里可以直接提供 SDK 目录、示例和自然语言需求。
 
@@ -95,7 +99,7 @@
 
 | 功能 | 用法和条件 |
 | --- | --- |
-| 让 Agent 开发插件 | 在项目主会话发送 `/createplugin` 和需求，让 Agent 参考配套 SDK 开发并验证。用 `/installplugin` 申请安装，首次安装后单独启用。 |
+| 让 Agent 开发插件 | 在项目主会话发送 `/createplugin` 和需求，让 Agent 参考配套 SDK 开发、验证并申请安装或更新。已有插件包可用 `/installplugin` 申请安装。 |
 | 插件和 Python 环境 | 在「插件管理」安装、启用、停用或卸载插件。可选用随附的基础 Python，或在「Python 环境」创建虚拟环境、安装依赖并按插件绑定。 |
 | 语言、外观和快捷键 | 在用户偏好中切换中英文、外观和会话阅读方式。可为工作台和插件改键、清除或恢复默认快捷键。 |
 | 隐私和内容反馈 | 本地项目可以离线使用。使用统计默认关闭。联机请求会发送到你选择的服务。可通过「帮助 → 报告 AI 生成内容」检查邮件草稿后自行发送。 |
@@ -234,7 +238,7 @@ python -B -m unittest discover -s Tests -p "PythonWorker.py" -k shot_ledger -v
 ## 先打开一个 Python 标签页
 
 1. Windows 工作台已提供基础 Python。需要另一个版本时，在「设置 → Python 环境」添加、创建或绑定。独立开发命令使用 Python 3.10 或更高版本。详见 [Python SDK 指南](docs/Python插件与SDK.md)的「环境和依赖」。
-2. 在工作台「设置 → 插件管理 → 从本地安装」选择 [examples/ProjectPulse/plugin.arcanenexus](examples/ProjectPulse/plugin.arcanenexus)，确认来源并启用。
+2. 在工作台「设置 → 插件管理 → 从本地安装或更新」选择 [examples/ProjectPulse/plugin.arcanenexus](examples/ProjectPulse/plugin.arcanenexus)，核实来源并确认「安装并启用」。
 3. 打开一个项目，点标签栏「＋ → 项目概览」。试着保存便笺、关闭标签再打开，或点击「统计文件类型」。示例只把便笺留在当前项目的插件目录中。
 
 创建自己的插件并打包。将 `com.example.hello` 换成你维护的稳定 ID。

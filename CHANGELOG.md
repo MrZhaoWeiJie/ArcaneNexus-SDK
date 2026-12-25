@@ -1,5 +1,12 @@
 # ArcaneNexus 插件 SDK 变更记录
 
+## Alpha 1.0 · 1.0.0-alpha.1
+
+- Windows 工作台新增「帮助 → 检查更新」。独立安装版在官网检查版本，下载对应的 GitHub 安装程序即可原位更新。商店版在 Microsoft Store 中更新。用户单独安装的插件仍由插件管理器维护。
+- 首次确认安装后，工作台自动启用新插件。继续开发时保留清单的 `id`，可通过 Agent 或插件管理器更新同一插件，保留之前的启停选择。
+- 「帮助 → 关于 ArcaneNexus → 查看第三方组件与许可」可直接阅读本地许可正文。
+- 示例、开发包和宿主的发行版本同步为 `1.0.0-alpha.1`。本次更新检查功能不增加插件 API。用 [SDKInfo.json](SDKInfo.json) 核对配套版本。
+
 ## Alpha 1.0 · 1.0.0-alpha
 
 目标工作台为 Windows x64 版 ArcaneNexus `1.0.0-alpha`。开发前请用 [SDKInfo.json](SDKInfo.json) 核对工作台版本和接口版本。安装与构建步骤见 [开发包说明](README.md)。

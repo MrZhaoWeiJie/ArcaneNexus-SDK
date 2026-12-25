@@ -3,7 +3,7 @@
     "name": "项目概览",
     "category": "项目管理",
     "author": "ArcaneNexus",
-    "version": "1.0.0-alpha",
+    "version": "1.0.0-alpha.1",
     "description": "查看项目文件、会话和插件概况，按扩展名统计文件，给当前项目留下一张便笺。",
     "usage": "启用后打开项目，从「＋」、帮助菜单或导航栏打开「项目概览」。便笺保存在本项目的插件数据目录。需要 Python 3.10 或更高版本。",
     "runtime": "python",

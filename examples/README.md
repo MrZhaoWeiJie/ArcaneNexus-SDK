@@ -16,7 +16,7 @@ python -B Python/dev.py pack examples/ProjectPulse build/ProjectPulse.arcplugin
 python -B Python/dev.py pack examples/FileNotes build/FileNotes.arcplugin --include page.html
 ```
 
-在「设置 → 插件 → 从本地安装」选择生成的包。ProjectPulse 的 `Web/` 和清单中声明的语言文件会自动收集，FileNotes 的 `page.html` 位于根目录，需显式包含。使用临时项目和文件试验编辑、保存、撤回与切换。
+在「设置 → 插件管理 → 从本地安装或更新」选择生成的包。确认后新插件会自动启用。更新时保留清单中的插件 ID，工作台会保留原有启停状态。ProjectPulse 的 `Web/` 和清单中声明的语言文件会自动收集，FileNotes 的 `page.html` 位于根目录，需显式包含。使用临时项目和文件试验编辑、保存、撤回与切换。
 
 在 ProjectPulse 的便笺中输入文字，保留一段选区，再切换工作台语言。页面在 `arcane.language.onChanged` 中只刷新标签、提示和统计结果，保留草稿、选区和展开状态。菜单和导航使用 `Workbench.Contribution.` 加完整命令 ID，页签使用 `Workbench.View.` 加完整页面 ID。设置页和快捷键也从该包的同一份语言资源取词。项目名、路径、已有会话标题与便笺原文不翻译。
 

@@ -1,6 +1,6 @@
 # ArcaneNexus · Windows 工作台与插件 SDK
 
-**[版本发布](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases)　·　[官网](https://arcanenexus.cn/)　·　[插件示例](examples/README.md)　·　[开发指南](docs/StableAPI.md)　·　[MITNC-1.0](LICENSE)**
+**[下载 Windows 预发布版和 SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases)　·　[官网](https://arcanenexus.cn/)　·　[插件示例](examples/README.md)　·　[开发指南](docs/StableAPI.md)　·　[MITNC-1.0](LICENSE)**
 
 **让你的工具与 AI Agent 协作。** ArcaneNexus 是一款可通过插件扩展的 Windows 原生 AI 工作台。把已有的 C++ 库、脚本或服务接进来，让用户选中一个对象，带着版本和批注交给 Agent。你的插件决定这个对象如何定位、读取和修改。
 
@@ -14,13 +14,20 @@
 | 鸿蒙 PC 版 | 正在制作中，暂未开放下载。 |
 | 鸿蒙平板版 | 正在制作中，暂未开放下载。 |
 
-自愿参加测试的用户可在 **Releases** 开放下载后选择 `ArcaneNexus-1.0.0-alpha-Windows-x64-Setup.exe`，并用同页的 `SHA256SUMS` 核对文件。
+自愿参加测试的用户可在 **Releases** 中下载 `ArcaneNexus-1.0.0-alpha-Windows-x64-Setup.exe`，并用同页的 `SHA256SUMS` 核对文件。
 
 独立安装程序尚未进行代码签名，Windows 可能提示未知发布者或阻止运行。GitHub 自动生成的 Source code 压缩包只含 SDK、文档和示例。
 
 本次 Windows x64 独立安装版与送审的 MSIX 1.0.4.0 共用同一套插件 SDK（`1.0.0-alpha`）。开发插件请使用本次发布配套的 SDK。WinUI 原生插件还需匹配原生 SDK 的 `SDKInfo.json` 中记录的接口版本和编译环境。
 
-## 选择接入方式
+## 连接模型
+
+- **ChatGPT 订阅登录**　打开「设置 → 订阅授权 → ChatGPT」，按提示在系统浏览器中登录并授权连接 Codex。可用模型和额度取决于你的账号权益。
+- **自定义 API**　打开「设置 → API 连接 → ＋ 添加连接」，选择「自定义连接」，按服务商要求填写请求地址、协议和模型，按需填写 API 密钥，然后保存连接。
+
+本地工作区可以离线使用。工作台不附带模型账号或调用额度，API 费用由你选择的服务商另行计算。
+
+## 选择插件接入方式
 
 | 你已经有了什么 | 可以先做什么 | 参考示例 |
 | --- | --- | --- |

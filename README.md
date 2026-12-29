@@ -6,6 +6,10 @@
 
 **把手边的工具接入 AI 工作台。** 选中合同中的一段话、表格里的一组单元格，或圈出图片中的高光。把选区、文件版本和要求一起交给 Agent，再回到原处核对结果。插件可以接入已有的 C++ 库、Python 脚本或团队服务，并告诉 Agent 如何读取和修改选中的对象。
 
+**[▶ 在 B 站观看中文演示 · 2 分 40 秒](https://www.bilibili.com/video/BV1yb2TzbEwt/)**　从「＋」打开插件视口，在同一页里和 AI 调整画面、批注细节。
+
+[![玄枢工作台中文演示，点击前往哔哩哔哩观看](docs/screenshots/tour-zh.jpg)](https://www.bilibili.com/video/BV1yb2TzbEwt/)
+
 **1.0.0-alpha.2 · Windows x64 预发布版**　可以直接让 Agent 打开工作标签，在目标页继续操作。
 
 > 把同一个模型打开两次。第一个视口保持原样，第二个转到侧面，把光调柔和些。

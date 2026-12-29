@@ -6,6 +6,10 @@
 
 **Bring your tools into the conversation.** Select a paragraph, a spreadsheet range or a region of an image. Describe a change and review it in the same workspace. Your plugin can connect a C++ library, Python script or team service and tell the agent how to inspect or edit the selection.
 
+**[▶ Watch the English demo on YouTube · 2 min](https://youtu.be/vQT4G9HcQ1o)** — Open a plugin from the + menu, watch an agent adjust a model and highlight a detail in the same tab.
+
+[![Watch the ArcaneNexus workbench demo on YouTube](docs/screenshots/tour-en.jpg)](https://youtu.be/vQT4G9HcQ1o)
+
 **1.0.0-alpha.2 · Windows x64 prerelease** · Ask an agent to open a workbench tab and continue working there.
 
 > Open the same model in two tabs. Keep the first view as it is, rotate the second to the side and soften the light.

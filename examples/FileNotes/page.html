@@ -57,6 +57,17 @@ async function openFile() {
   });
   // Only the body participates. The search input keeps its native keymap.
   const textActions = {"edit.cut":"cut","edit.copy":"copy","edit.undo":"undo","edit.redo":"redo"};
+  await file.onAgentOperation((operation,payload) => {
+    if (operation === "locate") {
+      const text=payload?.text;
+      if (typeof text!=="string" || !text) return {ok:false,error:"text_required"};
+      const at=area.value.indexOf(text);
+      if (at<0) return {ok:false,error:"not_found"};
+      select(at,at+text.length);
+    } else if (operation!=="inspect") return {ok:false,error:"unknown_operation"};
+    return {ok:true,revision,selection:area.value.slice(area.selectionStart,area.selectionEnd),
+      operations:{locate:"{text} selects the first match"}};
+  });
   await file.onOperation(async id => {
     if (id === "edit.find") { term.focus(); term.select(); }
     else if (id === "edit.findNext") find();

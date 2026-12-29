@@ -110,6 +110,7 @@ class Calls:
 
 
 def serve(entry, source, output):
+    native_child = entry is None
     plugin = None
     tasks = TaskGroup(output)
     calls = Calls(tasks)
@@ -145,6 +146,12 @@ def serve(entry, source, output):
                     if plugin is not None:
                         raise PluginError("当前插件已启用")
                     plugin_id = request["id"]
+                    # A native child process receives its validated entry with
+                    # the activation request instead of through command-line args.
+                    if entry is None:
+                        root = Path(request["directory"])
+                        entry = root / request["module"]
+                        sys.path[1:1] = [str(root), str(root / "vendor")]
                     if request.get("packages"):
                         sys.path.append(request["packages"])
                     preflight(Path(request.get("package") or entry.parent), plugin_id)
@@ -159,7 +166,7 @@ def serve(entry, source, output):
                     if "protocol" in request:
                         reply.update(protocol=1, id=plugin_id, pid=os.getpid())
                     if "objects" in reply["result"] or "protocol" in request:
-                        tasks.send_packet(packet(dict(reply, ok=True), b""))
+                        tasks.send_packet(packet(dict(reply, ok=True, **(tag if native_child else {})), b""))
                         continue
                 elif op == "language" and plugin is not None:
                     plugin._set_language(request["state"])

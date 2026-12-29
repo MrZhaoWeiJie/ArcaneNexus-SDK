@@ -52,9 +52,9 @@ export interface Plugin {
   disable?():void|Promise<void>;
   methods?:Record<string, Handler>;
   tasks?:Record<string, Handler>;
-  tools?:Record<string,{description:string,schema:object,projectOnly?:boolean,capabilityQuery?:boolean,recommendOnReference?:boolean,run:Handler}>;
+  tools?:Record<string,{description:string,schema:object,projectOnly?:boolean,capabilityQuery?:boolean,recommendOnReference?:boolean,pageEntries?:string[],run:Handler}>;
   commands?:Record<string,{label:string,slot?:string,projectOnly?:boolean,run:Handler}>;
-  views?:Array<{id:string,label:string,html:string,shortcuts?:Shortcut[],queries?:string[],events?:string[],projectOnly?:boolean}>;
+  views?:Array<{id:string,label:string,html:string,launch?:{description?:string,path?:"none"|"optional"|"required",extensions?:string[],payload?:string},shortcuts?:Shortcut[],queries?:string[],events?:string[],projectOnly?:boolean}>;
   objects?:{roots:object,types:object};
   object?(ctx:Context,request:Record<string,unknown>,bytes:Uint8Array):Packet|Promise<Packet>;
 }

@@ -27,6 +27,8 @@ plugin.settings({
 }, setting)
 ```
 
+鸿蒙 PC 和平板也可从插件管理卡片进入设置。只有设置声明的插件可单独启用。普通字段、分组与专用设置页都使用当前启用代次及作用域，专用页可以读写同一插件、同一启用代次在有效作用域中已声明的其他分组字段，与原生字段共用设置草稿。应用级回调收到 `global`，项目级回调收到项目作用域。退出设置或切换分组时可以保留、放弃或保存草稿。
+
 `req["key"]` 为本地字段名。`scope` 支持 `application` 和 `project`。应用数据目录由 `ctx.get_application_plugin_path()` 给出，需要写入时才创建。项目数据目录仍用 `ctx.get_plugin_path()`。字段支持 `bool`、`double`、`string` 和 `int64`，枚举选项用 `choices=[{"label": ..., "value": ...}]`。Python 端直接使用 `int`，SDK 在传输边界处理十进制字符串。插件通过返回 `revision` 启用修订校验，写入和重置核对 `expectedRevision`。错误用 `arcane.PluginError` 报告。进程断开时先重读，避免重复写入。
 
 专用设置页面以 `pages=[{"id": ..., "html": ...}]` 声明，通过 `sections` 的 `view` 指定，保留普通页面和工具的独立性。页面按需装载，仅能访问当前来源和有效作用域的设置。工作进程页面可监听 `settings.changed`，按需重新读取相关内容，并保留正在编辑的文本。
@@ -65,11 +67,11 @@ def count_frames(context: anx.ToolContext, args: dict):
 
 ## 从原型开始
 
-使用开发包中的 [创建和打包命令](Python插件快速开发.md) 直接生成可用的标签页和帮助菜单。下例在 SDK 目录中运行，需先准备 Python 3.10 或更高版本。
+在 SDK 根目录使用 Python 3.10 或更高版本运行[创建和打包命令](Python插件快速开发.md)。`new` 必须指定语言和平台，插件 ID 自动生成，显示名称默认取目录名。下例生成带 Web 标签页和帮助菜单的 Python 插件，`both` 让同一个安装包支持 Windows 和鸿蒙。只面向一端时改用 `windows` 或 `harmonyos`。
 
 ```powershell
-python Python/dev.py new com.example.hello Hello
-python Python/dev.py pack Hello Hello.arcplugin
+python arcanenexusdev.py new Hello --language python --platform both
+python arcanenexusdev.py pack Hello Hello.arcplugin
 ```
 
 在设置的插件管理页选择 `Hello.arcplugin`，核实来源后选择「安装并启用」。只在本机调试时也能安装独立目录里的 `plugin.arcanenexus`。安装后修改源文件，需从本地更新受管副本。程序安装包只携带运行所需的脚本。创建工具、示例、接口声明和文档由开发包提供。
@@ -105,6 +107,20 @@ python Python/dev.py pack Hello Hello.arcplugin
 `id` 是安装与项目数据的稳定身份。分类 `category` 和作者 `author` 各为一个显示字符串。工作台安装本地包后使用受管副本，修改原始目录需要重新执行「从本地更新」。若包含第三方原生 Python 扩展，其轮子仍须适配解释器版本、平台和位数。安装会复制目录，含绝对路径的普通虚拟环境可能无法搬迁。
 
 ## 环境和依赖
+
+### 鸿蒙 PC 与平板
+
+原生解释器由应用随附。进入「设置 → Python 环境」后可以给插件和本机脚本选择共享的库环境，或为有依赖冲突的插件分别创建环境。默认内置 CPython 3.12。项目模式使用单独的 WASI，项目权限不会因库绑定而扩大。
+
+- 添加环境时，只填名称会创建独立的库目录。也可输入或选择已授权的库目录、现有 Python 3.12 环境根目录，或直接指定 `site-packages`。点击“查找库环境”可查看应用管理的环境，填入目录后只检查该目录和直接子目录。选择环境根目录时检查 `pyvenv.cfg` 中声明的 Python 主次版本，识别 `lib/python3.12/site-packages`、`Lib/site-packages` 或 `site-packages`。仅复用其中的库，解释器仍由应用提供，不执行激活脚本。其他平台编译的原生模块不能直接使用。
+- 插件优先使用明确绑定。自动选择依次检查插件包中 `.venv` 和 `Python` 下的库目录，最后使用应用默认。SDK 的插件入口和 `vendor` 仍作为包内代码加载。显式绑定失效会报错。检查读取清单和分发包元数据，不导入插件代码。“填入缺失项”只收集选定环境中缺失的依赖，保留版本约束，不自动安装。安装后重新核对。
+- 在线安装从 PyPI 解析依赖并校验 wheel。离线导入需自行选择依赖所需的所有 wheel。两者均解包到应用管理的独立目录，不执行源码构建或安装脚本。支持纯 Python 和与 CPython 3.12、鸿蒙系统及当前架构匹配的 wheel。原生扩展还受设备签名和加载权限限制。更换同名库需明确允许升级。
+- 项目文件的“运行 Python 脚本…”菜单使用保存的相对路径，先选择运行环境和参数，再点“运行”。项目环境通过 `app.project` 读写，本机运行可选择已配置的库环境并从脚本所在目录导入同级模块。编辑器里的“运行当前文本”执行点按时的文本，包含未保存的编辑。
+- 绑定、默认值、目录及 wheel 引用由应用数据目录下 `Settings/python.json` 管理。保存复核读取修订。提交前可取消，提交开始后以写入结果为准。已启动的子进程保留原来的导入路径。移除配置不删除库目录或用户文件。本机脚本可用 `python` 指定环境名，不能用它启动任意外部解释器。
+
+插件启用时可以在管理页取消正在进行的启动。日常停止任务应选择对应的任务号。强制结束进程会中断该次启用的全部在途请求，界面会先列出受影响的插件。未确认的操作可能已经产生外部副作用，请先核对原始结果。再次启用会创建新进程，旧请求不会换到新进程重放。
+
+### Windows x64
 
 「设置 → Python 环境」提供默认值、插件绑定、版本检查、添加已有环境、创建虚拟环境和安装库。Windows x64 工作台随附 CPython 3.13.17、pip 工具和依赖解析器。独立源码开发包不包含解释器。首次启动默认使用内置环境。已有 `ARCANE_PYTHON` 的机器在首次配置前沿用该变量，保存后以设置为准。
 

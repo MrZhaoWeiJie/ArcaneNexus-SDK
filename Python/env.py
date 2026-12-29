@@ -22,7 +22,7 @@ import zipfile
 
 SDK = Path(__file__).resolve().parent
 sys.path.insert(0, str(SDK))
-from arcane.environment import check_requirements
+from arcane.environment import RESERVED, check_requirements, read_config, selected_name, validate
 from arcane.objects import packet, read_packet
 
 BUILTIN = SDK / "Runtime/python.exe"
@@ -34,34 +34,6 @@ UV_WHEEL = ("https://files.pythonhosted.org/packages/bf/58/"
 UV_SHA256 = "bf2aa77b0798ddc74520593c4a89f37deca603761eec08a792587a934f42ecb3"
 # DeriveCapabilitySidsFromName("ArcaneNexus.pythonLibraries") · see StdioProcess.cpp
 LIBRARIES = "S-1-15-3-1024-495000920-2828272097-4284045933-1939020639-974169344-4063339332-1493571686-4290434353"
-RESERVED = {"builtin", "private", "default", "system", "ARCANE_PYTHON"}
-
-
-def read_config(root):
-    path = root / "Settings/python.json"
-    raw = path.read_bytes() if path.is_file() else b""
-    value = json.loads(raw.decode("utf-8-sig")) if raw else {
-        "default": "ARCANE_PYTHON" if os.getenv("ARCANE_PYTHON") else "builtin",
-        "profiles": {}, "bindings": {}}
-    if not isinstance(value, dict):
-        raise ValueError(f"Python 设置格式无效 · {path}")
-    validate(value)
-    return value, hashlib.sha256(raw).hexdigest()
-
-
-def validate(value):
-    profiles = value.get("profiles")
-    if not isinstance(profiles, dict) or not isinstance(value.get("bindings"), dict):
-        raise ValueError("Python 环境列表或绑定无效")
-    for key, path in profiles.items():
-        if not key.strip() or key in RESERVED or not isinstance(path, str) or not Path(path).is_absolute():
-            raise ValueError(f"请为 {key} 提供独立的环境名称和解释器绝对路径")
-    names = {"builtin", "ARCANE_PYTHON", "system", *profiles}
-    if value.get("default") not in names:
-        raise ValueError("所选默认环境不存在")
-    for plugin, name in value["bindings"].items():
-        if not plugin or name not in names | {"private", "default"}:
-            raise ValueError(f"{plugin} 绑定的环境不存在 · {name}")
 
 
 def save_config(root, value, revision):
@@ -109,9 +81,7 @@ def path_interpreters():
 
 def resolve(root, config, plugin="", package="", name="", *, require=True):
     private = private_python(package) if plugin else None
-    name = name or config["bindings"].get(plugin) or ("private" if private else "default")
-    if name == "default":
-        name = config["default"]
+    name = selected_name(config, plugin, private, name)
     if name == "builtin":
         path = BUILTIN
     elif name == "private":

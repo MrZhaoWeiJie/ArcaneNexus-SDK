@@ -1,5 +1,5 @@
 {
-  "id":"example.routes.python","name":"渲染队列 · Python","version":"1.0.0-alpha.1",
+  "id":"example.routes.python","name":"渲染队列 · Python","version":"1.0.0-alpha.2",
   "textKey":"example.routes.python",
   "localization":{"default":"en-US","resources":{"en-US":"Locales/en-US.json","zh-CN":"Locales/zh-CN.json"}},
   "runtime":"python","module":"main.py","sdkVersion":1,"platforms":["Windows"]

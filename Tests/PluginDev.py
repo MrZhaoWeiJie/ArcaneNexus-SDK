@@ -1,4 +1,4 @@
-"""Run dev.py and the generated plugin through the shipped Python worker."""
+"""Run arcanenexusdev.py and the generated plugin through the shipped Python worker."""
 import json
 import os
 from pathlib import Path
@@ -10,9 +10,9 @@ import zipfile
 
 
 SDK = Path(__file__).resolve().parents[1]
-DEV = SDK / "Python/dev.py"
+DEV = SDK / "arcanenexusdev.py"
 RUNNER = SDK / "Python/runner.py"
-PLUGIN = "com.example.hello"
+PYTHON_WINDOWS = ("--language", "python", "--platform", "windows")
 FILES = {"plugin.arcanenexus", "main.py", "Web/index.html", "Web/main.js", "Web/style.css"}
 
 
@@ -29,9 +29,110 @@ class PluginDev(unittest.TestCase):
                              capture_output=True, timeout=20)
         self.assertEqual(run.returncode, 0 if ok else 2, run.stderr)
         self.assertNotIn(b"Traceback", run.stderr)
+        return run.stdout
+
+    def test_help(self):
+        self.assertEqual(self.cli(), self.cli("-h"))
+        for topic, example in (((), b"help new"), (("new",), b"--lang cpp --platform harmonyos"),
+                               (("pack",), b"--include page.html")):
+            with self.subTest(topic=topic):
+                output = self.cli("help", *topic)
+                self.assertEqual(output, self.cli(*topic, "--help"))
+                self.assertIn(example, output)
+        self.cli("help", "unknown", ok=False)
+        self.assertFalse(any(self.root.iterdir()))
+
+    def test_new_requires_language_and_platform(self):
+        for options in (("--platform", "windows"), ("--language", "python"),
+                        ("--language", "invalid", "--platform", "both"),
+                        ("--language", "cpp", "--platform", "invalid")):
+            with self.subTest(options=options):
+                self.cli("new", self.source, *options, ok=False)
+                self.assertFalse(self.source.exists())
+
+    def test_new_worker(self):
+        self.cli("new", self.source, "--lang", "cpp", "--platform", "harmonyos",
+                 "--runtime", "native-process")
+        manifest = json.loads((self.source / "plugin.arcanenexus.in").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["runtime"], "native-process")
+
+    def test_new_script_targets(self):
+        for language, platform, expected in (
+                ("Python", "HarmonyOS", ["HarmonyOS"]),
+                ("python", "both", ["Windows", "HarmonyOS"]),
+                ("TS", "windows", ["Windows"]),
+                ("TypeScript", "harmonyos", ["HarmonyOS"]),
+                ("ts", "Both", ["Windows", "HarmonyOS"])):
+            with self.subTest(language=language, platform=platform):
+                folder = self.root / f"{language}-{platform}"
+                self.cli("new", folder, "--lang", language, "--platform", platform)
+                manifest = json.loads((folder / "plugin.arcanenexus").read_bytes())
+                self.assertRegex(manifest["id"], r"^plugin\.[0-9a-f]{12}4[0-9a-f]{3}[89ab][0-9a-f]{15}$")
+                self.assertEqual(manifest["name"], folder.name)
+                self.assertCountEqual(manifest["platforms"], expected)
+                if language.lower() == "python":
+                    self.assertEqual((manifest["runtime"], manifest["module"]), ("python", "main.py"))
+                    self.assertTrue((folder / "main.py").is_file())
+                else:
+                    self.assertEqual((manifest["runtime"], manifest["module"]), ("javascript", "dist/main.mjs"))
+                    self.assertIn(json.dumps(manifest["id"]), (folder / "main.mts").read_text(encoding="utf-8"))
+                    self.assertTrue((folder / "tsconfig.json").is_file())
+
+    def test_new_cpp(self):
+        name = '工具 "A" @ID@ $<CONFIG>'
+        self.cli("new", self.source, "--name", name, "--language", "cpp", "--platform", "both")
+        manifest = json.loads((self.source / "plugin.arcanenexus.in").read_bytes())
+        self.assertEqual(manifest["name"], name)
+        for filename in ("main.cpp", "CMakeLists.txt"):
+            self.assertIn(manifest["id"], (self.source / filename).read_text(encoding="utf-8"))
+
+    @unittest.skipUnless((SDK / "Examples/NativeCard").is_dir(), "需要鸿蒙原生页面示例")
+    def test_new_arkui(self):
+        options = ("--template", "arkui", "--language", "cpp", "--platform", "harmonyos")
+        self.cli("new", self.source, *options, "--runtime", "native-process", ok=False)
+        self.cli("new", self.source, *options)
+        manifest = json.loads((self.source / "plugin.arcanenexus").read_bytes())
+        self.assertTrue(manifest["id"].startswith("plugin."))
+        self.assertEqual((manifest["name"], manifest["author"]), (self.source.name, ""))
+        self.assertIn("ARCANE_PACKAGE_ID", (self.source / "Card.cpp").read_text(encoding="utf-8"))
+
+    @unittest.skipUnless((SDK / "Examples/ShotCards").is_dir(), "需要 Windows 原生示例")
+    def test_new_winui(self):
+        self.cli("new", self.source, "--template", "winui", "--language", "cpp", "--platform", "windows")
+        manifest = json.loads((self.source / "plugin.arcanenexus").read_bytes())
+        code = (self.source / "ShotCards.cpp").read_text(encoding="utf-8")
+        self.assertNotIn("example.sdk.shots", code)
+        self.assertIn(json.dumps(manifest["id"]), code)
+        self.assertIn(json.dumps(manifest["id"] + ".usage"), code)
+        for file in manifest["localization"]["resources"].values():
+            strings = json.loads((self.source / file).read_bytes())
+            self.assertEqual(strings[manifest["textKey"] + ".Name"], self.source.name)
+            [menu] = [key for key in strings if key.startswith("Workbench.Menu.Help.")]
+            self.assertIn(json.dumps(menu), code)
+
+    def test_identity_belongs_to_project(self):
+        other = self.root / "另一个目录" / self.source.name
+        name = '记账 "A" <B> & @ID@'
+        for directory in (self.source, other):
+            self.cli("new", directory, "--name", name, *PYTHON_WINDOWS)
+        path = self.source / "plugin.arcanenexus"
+        data = json.loads(path.read_bytes())
+        self.assertEqual(data["name"], name)
+        self.assertNotEqual(data["id"], json.loads((other / path.name).read_bytes())["id"])
+        self.assertIn("&lt;B&gt; &amp; @ID@", (self.source / "Web/index.html").read_text(encoding="utf-8"))
+        self.cli("pack", self.source, self.output)
+        path.write_text(json.dumps(dict(data, name="改名", version="2.0.0")), encoding="utf-8")
+        (self.source / "main.py").write_text("# changed\n", encoding="utf-8")
+        moved = self.source.rename(self.root / "moved")
+        update = self.root / "update.arcplugin"
+        self.cli("pack", moved, update)
+        for output in (self.output, update):
+            with zipfile.ZipFile(output) as package:
+                self.assertEqual(json.loads(package.read(path.name))["id"], data["id"])
 
     def test_new_pack_and_call(self):
-        self.cli("new", PLUGIN, self.source.name)
+        self.cli("new", self.source.name, *PYTHON_WINDOWS)
+        plugin_id = json.loads((self.source / "plugin.arcanenexus").read_bytes())["id"]
         self.cli("pack", self.source, self.output)
         installed = self.root / "installed"
         with zipfile.ZipFile(self.output) as package:
@@ -39,12 +140,13 @@ class PluginDev(unittest.TestCase):
             self.assertIsNone(package.testzip())
             package.extractall(installed)
         manifest = json.loads((installed / "plugin.arcanenexus").read_bytes())
-        self.assertEqual((manifest["id"], manifest["runtime"], manifest["sdkVersion"]), (PLUGIN, "python", 1))
-        ctx = {"scope": "global", "plugin_id": PLUGIN, "project": None, "project_path": None,
+        self.assertEqual((manifest["id"], manifest["runtime"], manifest["sdkVersion"]), (plugin_id, "python", 1))
+        self.assertEqual(manifest["platforms"], ["Windows"])
+        ctx = {"scope": "global", "plugin_id": plugin_id, "project": None, "project_path": None,
                "plugin_path": None, "package_path": str(installed), "systems": {}, "subsystems": {}, "plugins": []}
         requests = [
-            {"op": "enable", "id": PLUGIN},
-            {"op": "command", "method": PLUGIN + ".show", "context": ctx},
+            {"op": "enable", "id": plugin_id},
+            {"op": "command", "method": plugin_id + ".show", "context": ctx},
             {"op": "call", "method": "hello", "context": ctx, "args": {}},
             {"op": "disable"},
         ]
@@ -129,8 +231,36 @@ class PluginDev(unittest.TestCase):
                 self.assertFalse(item.flag_bits & 1)
                 self.assertEqual(package.read(item), (source / item.filename).read_bytes())
 
+    def test_pack_target_platforms(self):
+        self.source.mkdir()
+        manifest = self.source / "plugin.arcanenexus"
+        for number, (runtime, module, platforms, accepted) in enumerate((
+                ("python", "main.py", ["HarmonyOS"], True),
+                ("javascript", "main.mjs", ["HarmonyOS"], True),
+                ("native", "libTool.so", ["HarmonyOS"], True),
+                ("native", "libTool.so", ["Windows", "HarmonyOS"], True),
+                ("native", "Tool.dll", ["Windows"], True),
+                ("native-process", "Tool.dll", ["Windows"], True),
+                ("native", "libTool.so", ["Windows"], False),
+                ("native", "Tool.dll", ["HarmonyOS"], False),
+                ("native-process", "Tool.dll", ["HarmonyOS"], False),
+                ("native-process", "libTool.so", ["Windows"], False),
+                ("native-process", "libTool.so", ["HarmonyOS"], True))):
+            with self.subTest(runtime=runtime, module=module, platforms=platforms):
+                data = dict(id="example.tool", name="Tool", version="1.0.0", sdkVersion=1,
+                            runtime=runtime, module=module, platforms=platforms)
+                manifest.write_text(json.dumps(data), encoding="utf-8")
+                (self.source / module).write_bytes(b"module bytes")
+                output = self.root / f"{number}.arcplugin"
+                self.cli("pack", self.source, output, ok=accepted)
+                self.assertEqual(output.exists(), accepted)
+                if accepted:
+                    with zipfile.ZipFile(output) as package:
+                        self.assertEqual(json.loads(package.read(manifest.name)), data)
+                        self.assertEqual(package.read(module), b"module bytes")
+
     def test_no_execution_or_accidental_inclusion(self):
-        self.cli("new", PLUGIN, self.source)
+        self.cli("new", self.source, *PYTHON_WINDOWS)
         marker = self.root / "executed"
         (self.source / "main.py").write_text(
             f"from pathlib import Path\nPath({str(marker)!r}).touch()\n", encoding="utf-8")
@@ -147,21 +277,22 @@ class PluginDev(unittest.TestCase):
 
     def test_no_overwrite(self):
         self.source.mkdir()
-        self.cli("new", PLUGIN, self.source, ok=False)
+        self.cli("new", self.source, *PYTHON_WINDOWS, ok=False)
         self.assertFalse(any(self.source.iterdir()))
         self.source.rmdir()
-        self.cli("new", PLUGIN, self.source)
+        self.cli("new", self.source, *PYTHON_WINDOWS)
         self.output.write_bytes(b"original")
         self.cli("pack", self.source, self.output, ok=False)
         self.assertEqual(self.output.read_bytes(), b"original")
 
     def test_bad_manifests(self):
-        self.cli("new", PLUGIN, self.source)
+        self.cli("new", self.source, *PYTHON_WINDOWS)
         path = self.source / "plugin.arcanenexus"
         valid = json.loads(path.read_bytes())
         (self.root / "outside.py").touch()
         for change in ({"module": "../outside.py"}, {"module": str(self.root / "outside.py")},
                        {"module": "missing.py"}, {"module": "plugin.arcanenexus"}, {"id": "nul.dll"},
+                       {"id": "../../x"}, {"id": "aux"}, {"id": "bad..id"}, {"id": ""},
                        {"author": "\t"}, {"runtime": "native"}, {"platforms": "Windows"},
                        {"platforms": ["Other"]}, {"sdkVersion": True}, {"dataDirectory": "data"}):
             with self.subTest(change=change):
@@ -173,9 +304,10 @@ class PluginDev(unittest.TestCase):
             self.cli("pack", self.source, self.output, ok=False)
 
     def test_long_valid_identifier(self):
-        self.cli("new", "x"*129, self.source)
+        self.cli("new", self.source, *PYTHON_WINDOWS)
         path = self.source / "plugin.arcanenexus"
         data = json.loads(path.read_bytes())
+        data["id"] = "x" * 129
         data["description"] = "中" * 350000
         data["languageServers"] = [
             dict(id=f"lang{i}", command="server", languages=[f"l{n}" for n in range(65)],
@@ -187,10 +319,7 @@ class PluginDev(unittest.TestCase):
             self.assertEqual(json.loads(package.read("plugin.arcanenexus")), data)
 
     def test_reject_unsafe_members(self):
-        for bad_id in ("../../x", "aux", "bad..id"):
-            self.cli("new", bad_id, self.source, ok=False)
-            self.assertFalse(self.source.exists())
-        self.cli("new", PLUGIN, self.source)
+        self.cli("new", self.source, *PYTHON_WINDOWS)
         (self.root / "outside.py").touch()
         (self.source / "secrets.py").touch()
         for extra in ("../outside.py", "main.py", "secrets.py", "Web/main.js"):

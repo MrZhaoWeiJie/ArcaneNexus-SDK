@@ -119,8 +119,12 @@ async function read() {
     list("sessions", data.sessions, "NoSessions");
     showPaths = data.showPaths;
     const preview = element("preview");
-    if (preview.open && data.startView === "paths") await refreshPaths();
-    preview.open = data.startView === "paths";
+    const choice = (await arcane.view.info()).data?.launch?.payload?.startView;
+    const showList = (["paths", "overview"].includes(choice) ? choice : data.startView) === "paths";
+    if (preview.open && showList) await refreshPaths();
+    preview.open = showList;
+    await arcane.view.publishMetadata({mode: showList ? "paths" : "overview",
+      file_count, indexing, session_count: data.session_count});
     note.value = data.note;
     original = note.value;
     revision = data.revision;

@@ -1,10 +1,10 @@
 # C 与 C++ 插件开发指南
 
-基础 SDK 提供版本化 C 接口和可选的 C++ 包装器。它适合添加帮助菜单命令、提供进程内服务、调用可用的媒体服务。需要带界面的标签页时，可使用 [Python 与 Web](Python插件与SDK.md)。本开发包不包含宿主的 WinUI C++ 接口。
+基础 SDK 提供版本化 C 接口和可选的 C++ 包装器。它适合添加帮助菜单命令、提供进程内服务、调用可用的媒体服务。需要带界面的标签页时，可使用 [Python 与 Web](Python插件与SDK.md)。平台原生页面需要对应的原生 SDK。开发机可以与目标系统不同，具体命令见[插件开发 Skill](../skills/arcane-plugin-development/SKILL.md)。
 
 ## 从 Hello 开始
 
-先按 [仓库首页](../README.md) 编译并运行 [Hello](../examples/Hello)。新建工程时，给清单中的 `id`、入口返回值和命令 ID 的前缀使用同一个稳定插件 ID。以 `example.sdk.hello` 为例，命令 ID 是 `example.sdk.hello.greet`，清单中的 `module` 指向实际生成的插件 DLL。升级时保留插件 ID。
+先按 [仓库首页](../README.md) 编译并运行 [Hello](../examples/Hello)。`new` 为新工程生成插件 ID 并写入清单和入口。新增命令时用这个 ID 作前缀。以 `example.sdk.hello` 为例，命令 ID 是 `example.sdk.hello.greet`，清单中的 `module` 指向实际生成的插件 DLL。升级时保留插件 ID。
 
 在 CMake 项目中加入以下配置，使用 `-DCMAKE_PREFIX_PATH` 指向本开发包的根目录。目标名与源文件名请按工程调整。
 
@@ -16,6 +16,36 @@ target_link_libraries(MyCommand PRIVATE ArcaneNexus::PluginSDK)
 ```
 
 该目标只负责提供头文件搜索路径。C 项目可以直接包含 [ArcanePlugin.h](../include/ArcanePlugin.h)。DLL 的目标架构必须与宿主一致。开发包的 CMake 版本、清单 `sdkVersion` 对应的 C ABI 版本和各个服务的版本分别检查。C ABI v1 通过函数表传递指针和固定宽度字段，不跨模块传递 STL 容器或 C++ 对象的所有权。
+
+## 用新工程构建鸿蒙原生插件
+
+在公开 SDK 根目录打开 PowerShell，确保 `DEVECO_HOME` 指向本机 DevEco Studio。以下示例面向鸿蒙 arm64 设备。只开发鸿蒙版时选 `harmonyos`，要从同一工程另行构建 Windows 版时选 `both`。如果已经创建了工程，跳过第一行并将 `GreetingNative` 换成工程目录。两个目标使用单独的构建目录。
+
+```powershell
+python arcanenexusdev.py new GreetingNative --language cpp --platform harmonyos
+$oh = "$env:DEVECO_HOME/sdk/default/openharmony/native"
+$hm = "$env:DEVECO_HOME/sdk/default/hms/native"
+$bin = "$oh/build-tools/cmake/bin"
+& "$bin/cmake.exe" -S GreetingNative -B build/greeting-oh -G Ninja `
+    "-DCMAKE_MAKE_PROGRAM=$bin/ninja.exe" `
+    "-DCMAKE_TOOLCHAIN_FILE=$hm/build/cmake/hmos.toolchain.cmake" `
+    "-DOHOS_SDK_NATIVE=$oh" "-DHMOS_SDK_NATIVE=$hm" `
+    "-DCMAKE_PREFIX_PATH=$PWD" -DCMAKE_BUILD_TYPE=Release `
+    -DOHOS_ARCH=arm64-v8a -DOHOS_COMPATIBLE_SDK_VERSION=22 "-DOHOS_STL=c++_static"
+& "$bin/cmake.exe" --build build/greeting-oh
+```
+
+生成目录 `build/greeting-oh/package/Release` 内有 单平台清单和以自动生成的 ID 命名的 `lib<插件ID>.so`，以清单中的 `module` 为准。向设备分发前，按目标设备要求签名该库，确认目录中是签名后的文件，再执行以下命令。宿主还需具备加载外部库所需的权限。
+
+```powershell
+python arcanenexusdev.py pack build/greeting-oh/package/Release build/Greeting-HarmonyOS-arm64.arcplugin
+```
+
+### 鸿蒙工作台原生页面
+
+需要在鸿蒙 PC 或平板上提供自定义原生标签时，下载与宿主匹配的独立 `ArcaneNexus-HarmonyNativeSDK.zip`，按包内 README 用 `new` 和 `--template arkui` 创建并编译自己的工程。开发和打包仅需此 SDK、配套的 HarmonyOS NDK 与 Python。包内的 `libarcaneworkbench.so` 只用于链接，不能放入插件包。
+
+随包插件与外部插件共用 `ArcanePluginEntry`。六个工作台插件查询 `arcane.arkui/6` 页面接口，媒体引擎只使用服务接口。只使用基础 C 接口的工具、服务和 Web 页面可继续使用本基础 SDK。启用原生页面时会核对工具链、运行库、构建配置和页面接口。外部动态库还须满足设备的签名和加载权限。
 
 ## 入口与命令
 
@@ -118,14 +148,36 @@ C 插件在 `query` 收到 `ARCANE_PLUGIN_SETTINGS_V1` 时返回 `ArcanePluginSe
 }
 ```
 
-在 SDK 根目录用 `python Python/dev.py pack examples/ClangdLite ClangdLite.arcplugin` 打包，在插件管理中从本地安装，确认来源后启用。代码编辑器插件需同时启用。打开项目文件后查看底部的服务名称。未提供专用语法定义的新语言仍可使用 LSP，语法着色取决于编辑器已提供的语言定义。
+在 SDK 根目录用 `python arcanenexusdev.py pack examples/ClangdLite ClangdLite.arcplugin` 打包，在插件管理中从本地安装，确认来源后启用。代码编辑器插件需同时启用。打开项目文件后查看底部的服务名称。未提供专用语法定义的新语言仍可使用 LSP，语法着色取决于编辑器已提供的语言定义。
 
 - `id` 在包内唯一，宿主拼接插件 ID 作为命名空间。`languages` 和 `extensions` 都是非空列表，使用小写后缀并保留开头的点。语言 ID 或后缀匹配时可以接管该文件，已知后缀优先沿用列表中匹配的语言 ID，其他后缀取第一个 ID。
-- 仅支持本机 stdio。`command` 填 PATH 中的程序名，可以带 `.exe`，不接受路径或批处理文件。`args` 按元素分隔，不拼接命令行。参数不得含控制字符。进程启动实际受操作系统命令行表示能力影响。
+- 仅支持本机 stdio。`command` 不接受路径或批处理文件。`args` 按元素分隔，参数不得含控制字符。Windows 通过 PATH 查找程序名，可以带 `.exe`。鸿蒙 PC 运行已安装的公共 CLI 工具需要系统执行授权和消息通道。下节说明如何使用应用内的 Python 环境。项目主会话在完全访问模式下可用 `/installlsp` 检查或验证。安装项目内的语言服务插件时，调用 `manage_language_server`，传入 `{"action":"install","server":"example.clangdlite.cpp","source":"ClangdLite.arcplugin"}`。用户确认安装后，服务仍需通过实际初始化与符号查询。插件包不包含 clangd。
 - 同一文件优先匹配已启用的第三方声明，按插件 ID、包内声明顺序尝试，然后尝试内置提供方。停用插件时撤回登记，服务切换后重新发送当前打开的文档。缺少可用工具时仍可编辑和保存。
 - 语言服务拥有当前 Windows 账户权限，可读取工程，接收已打开文档及未保存的改动。只安装和启用可信插件及本机工具。第三方声明只登记服务，未授权下载或执行安装脚本。Windows 内置的 clangd、Pyright 和 tsgo 可在项目主会话通过 `/installlsp` 单独管理，应用受管目录不会添加到 PATH。
 
-## Windows 独立进程与本地服务
+### 鸿蒙插件首次安装与独立 Python 环境
+
+如果插件在 `pythonRequirements` 声明的依赖只安装在特定环境中，首次从全局插件管理手动选择本地包后，关闭确认框的「安装后启用」。安装完成后在「Python 环境」为该插件选择目标环境，再回插件管理启用。默认开关保持开启，按已有绑定、插件自带环境和默认环境的规则选择。安装失败会回滚，不能靠切换其他插件的环境解决。带原生扩展的 wheel 需要匹配鸿蒙架构、CPython ABI 和设备的库加载条件。
+
+### 鸿蒙应用内的 Python 标准流工具
+
+在应用的 Python 设置中新建环境（例如 `pc-check`），将可信的纯 Python wheel 及依赖安装到该环境。假设这些包在 `console_scripts` 中声明了 `nx-mcp` 和 `nx-lsp`，请按实际入口名替换。命令统一填 `arcane-python-tool`，参数前两项依次为**环境名称**（内置环境用 `builtin`）和**入口名**，后续参数原样交给工具。不能用 `default`、目录、脚本路径、`-c` 或 `-m` 代替这两项。
+
+- MCP 设置中选择 stdio，参数填 `["pc-check","nx-mcp"]`，工作目录留空，凭据放入环境变量。保存并启用后点「测试连接」。工具在应用目录中运行，标准输出只写单行 JSON 消息。
+- LSP 在鸿蒙插件清单根节点加入以下字段，启用插件和代码编辑器。工具以当前已授权项目根目录为工作目录，标准输出使用 `Content-Length` 分帧。两种协议都把诊断写到标准错误。
+
+```json
+{
+  "languageServers": [{
+    "id": "python", "languages": ["python"], "extensions": [".py"],
+    "command": "arcane-python-tool", "args": ["pc-check", "nx-lsp"], "transport": "stdio"
+  }]
+}
+```
+
+若插件 ID 为 `test.pc.language`，可在完全访问的项目主会话中用 `/installlsp` 请求验证 `test.pc.language.python`。`inspect` 仅检查声明和通道，`verify` 收到指定服务的有效符号响应才返回 `verified: true`。应用在独立 CPython 子进程中加载工具，无需公共 CLI 授权。仅查找所选环境内由应用安装的纯 Python 库，不搜索项目、自定义库目录或系统 PATH。环境缺失、入口缺失或重名、依赖导入失败时，该入口启动失败，不会改用其他环境或执行同名系统命令。
+
+## 构建和打包三种语言的示例
 
 以下命令在公开 SDK 根目录运行。示例工具都按需发现。用批次 `7319` 对照预期队列 `Orchid-7` 和回执 `RX-4PT9`。C++ 两种模式使用同一 ID，一次安装一种。
 
@@ -133,15 +185,29 @@ C 插件在 `query` 收到 `ARCANE_PLUGIN_SETTINGS_V1` 时返回 `ArcanePluginSe
 $sdk = (Get-Location).Path
 cmake -S examples/RenderRoutes -B build/routes -A x64 "-DCMAKE_PREFIX_PATH=$sdk" -DARCANE_ISOLATED=ON
 cmake --build build/routes --config Release
-python Python/dev.py pack build/routes/package/Release build/Routes.arcplugin
-python Python/dev.py pack examples/RenderRoutesPython build/RoutesPython.arcplugin
+python arcanenexusdev.py pack build/routes/package/Release build/Routes.arcplugin
+python arcanenexusdev.py pack examples/RenderRoutesPython build/RoutesPython.arcplugin
 tsc --target es2022 --module nodenext --strict --outDir build/routes-ts examples/RenderRoutesTS/main.mts
 Copy-Item -LiteralPath examples/RenderRoutesTS/plugin.arcanenexus -Destination build/routes-ts
 Copy-Item -LiteralPath examples/RenderRoutesTS/Locales -Destination build/routes-ts -Recurse
-python Python/dev.py pack build/routes-ts build/RoutesTS.arcplugin
+python arcanenexusdev.py pack build/routes-ts build/RoutesTS.arcplugin
 ```
 
-在插件管理中安装包并启用。C++ 设 `ARCANE_ISOLATED=OFF` 对应 `native`，由宿主加载 DLL。`native-process` 由 Windows 工作进程装载同一入口，采用工具、命令、对象和 Web 声明。进程内 WinUI 工厂、图形指针和本地 C 服务不能跨进程。Python 使用应用中选择的环境。TypeScript 编译为 `.mjs`，业务入口使用 `runtime: "javascript"`，在包内 `runtime/node.exe` 或本机 PATH 中查找 Node.js。运行时无需 tsc。页面脚本独立使用 `arcane.js`。
+针对鸿蒙 PC 的原生入口，先用鸿蒙 SDK 的 `hmos.toolchain.cmake` 为相应 ABI 构建 `RenderRoutes`，使用 `ARCANE_ISOLATED=OFF`。把按平台要求签名的 `libRenderRoutes.so`、生成的 `plugin.arcanenexus` 和 `Locales/` 放在同一个独立目录中。清单的 `runtime` 使用 `native`，`module` 为 `libRenderRoutes.so`，`platforms` 应包含 `HarmonyOS`。例如在目录 `build/routes-arm64` 准备好上述文件后执行以下命令。
+
+```powershell
+python -B arcanenexusdev.py pack build/routes-arm64 build/Routes-Harmony-arm64.arcplugin
+```
+
+## Windows 独立进程与本地服务
+
+在插件管理中安装包并启用。C++ 设 `ARCANE_ISOLATED=OFF` 对应 `native`，由宿主加载目标平台的动态库。`native-process` 由 Windows 工作进程或鸿蒙 AbilityKit 子进程装载同一入口，采用工具、命令、对象和 Web 声明。进程内 WinUI 工厂、图形指针和本地 C 服务不能跨进程。Python 使用应用中选择的环境。TypeScript 编译为 `.mjs`，业务入口使用 `runtime: "javascript"`，Windows 在包内 `runtime/node.exe` 或本机 PATH 中查找 Node.js。运行时无需 tsc。页面脚本独立使用 `arcane.js`。
+
+鸿蒙的 TypeScript 后台入口在 QuickJS-NG 子进程运行。常用 Node 模块提供部分 ESM 接口，支持裸名和 `node:` 前缀。`buffer` 处理字节、常见编码、整数、浮点和 BigInt 读写，`util` 提供 UTF-8 编解码和回调转换，`events` 用于事件通知，`path`、`path/posix` 处理 POSIX 路径字符串，`timers`、`timers/promises` 提供定时与取消。`assert`、`assert/strict`、`string_decoder` 和 `querystring` 提供常用断言、增量解码和查询串转换。`url` 提供 `URL`、`URLSearchParams`、`fileURLToPath` 和 `pathToFileURL`。可用 `new URL('./data.json', import.meta.url)` 定位随包交付的模块，导入仍受插件目录和导出范围约束。路径解析的虚拟根为 `/`，包内文件从 `file:///package/` 解析，不暴露宿主实际文件路径。URL 实现只覆盖常用地址，不能依赖完整的 WHATWG 解析行为。
+
+纯脚本依赖可随插件交付。在 `pack` 时用 `--include` 分别列出依赖的 `package.json`、脚本、JSON 数据和许可证，保留 `node_modules` 目录结构。解析从调用文件所在目录向插件根查找，支持作用域包、嵌套依赖、`main` 和 `exports` 的 `import`、`require`、`default` 条件。ESM 可默认导入 CommonJS 的 `module.exports`。CommonJS 支持同步 `require`、`require.resolve` 和模块缓存。应用不会联网安装 npm 依赖，也不提供完整的 Node.js、文件系统、进程、套接字或 `.node` 扩展。项目资源通过 SDK 对象接口访问。
+
+鸿蒙的 Python 设置可按 PEP 508 逐行指定 PyPI 依赖，也可以选取离线 wheel。原生扩展使用 CPython 3.12 和设备匹配的 `ohos_aarch64` 或 `ohos_x86_64` 标签，扩展应使用解释器可识别的 `.so` 或 `.abi3.so` 后缀，需要 CPython API 时链接子进程库 `libarcanepython.so`。不会构建源码包、执行安装脚本或加载 `.pth`。原生库仍受设备签名与加载限制。
 
 清单的 `services` 是可选对象。`provides`、`requires`、`optional` 各为数组，例如 `{"id":"example.routes/1","transport":"object"}`。`object` 通过已发布的根对象提供服务。`local` 仅用于进程内的 C 表，调用时用指定提供者的获取接口，或在唯一候选时直接获取。`arcane::sdk::ServiceLease` 接管一次归还，移动转移所有权。先检查激活状态，使用期间持有租约，在退出回调前归还，不缓存裸表。必需服务先启用，提供者撤回时消费者暂停。可选服务失效后由调用方选择其他提供者或继续工作。
 
@@ -166,7 +232,7 @@ Python 同一进程的公开对象回调按序执行，普通方法、对象和�
 
 用 `examples/FileNotes` 创建两个可以独立设为默认的 Markdown 入口。将 `plugin.arcanenexus` 的 `fileHandlers` 与页面工厂一起放进包。Python 的 `plugin.view_file("reader", ...)` 发布为 `example.markdown.reader`。独立 C++ 执行端用 `ARCANE_PLUGIN_WEB_V1` 的视图表，TypeScript 使用 `worker.mjs` 的视图登记。三者在页面内共用 `JavaScript/arcane.d.ts`。这里的命令只作用于打开该文件的实例。没有文件的普通标签仍用 `arcane.view`。
 
-1. 在干净的 SDK 目录执行 `python Python/dev.py pack examples/FileNotes FileNotes.arcplugin --include page.html`。把包安装并启用，在项目中右键一份 UTF-8 的 `.md` 选择阅读器或工作室。两者都直接显示源文。
+1. 在干净的 SDK 目录执行 `python arcanenexusdev.py pack examples/FileNotes FileNotes.arcplugin --include page.html`。把包安装并启用，在项目中右键一份 UTF-8 的 `.md` 选择阅读器或工作室。两者都直接显示源文。
 2. 每个入口声明本包内唯一的 `id`、`name`、含点后缀数组 `extensions` 和完整 `page`。可选 `sources` 包含 `project`、`attachment`、`asset`，省略时仅项目文件。页面声明还须适用于对应工作区。多个入口可指向同一页面类型。关联以插件 ID 和入口 ID 保存。文件页不在新建普通标签的菜单中列出。
 3. 通过 `await arcane.file.read()` 取当前 UTF-8 内容和 `version`、`revision`、`dirty`、`writable`、`handler`。需要逐字节保留编码时用 `read("base64")`。`info()` 只查询状态。不要把用户内容拼到 HTML 里。
 4. `onOperation` 先注册接收命令的函数，再用 `setOperations({"edit.find":true,"file.save":true})` 发布完整状态。只声明已实现的命令。页面用 `completed`、`failed`、`cancelled` 或 `unsupported` 回执。省略返回值表示操作完成。宿主处理保存和另存。`onOperation` 和 `onCommit` 的返回值是异步取得的撤订函数。

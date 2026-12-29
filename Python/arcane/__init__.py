@@ -168,7 +168,7 @@ class Plugin:
         return {"label": label, "projectOnly": project_only}
 
     def view(self, name: str, label: str, html: str, *, project_only: bool = False,
-             queries=(), events=()) -> None:
+             queries=(), events=(), launch: dict | None = None) -> None:
         """Declare a local, self-contained HTML view for the new-tab menu."""
         info = self._contribution(name, label, project_only)
         if not isinstance(html, str) or not html.strip():
@@ -177,17 +177,21 @@ class Plugin:
             if isinstance(values, str):
                 raise PluginError("查询和事件须使用名称列表")
             info[key] = [_name(value) for value in values]
+        if launch is not None:
+            if not isinstance(launch, dict) or launch.get("path", "none") not in ("none", "optional", "required"):
+                raise PluginError("页面 launch 应为启动说明，path 须为 none、optional 或 required")
+            info["launch"] = dict(launch)
         self._views[name] = dict(info, html=html)
 
     def view_file(self, name: str, label: str, path: str | Path, *, project_only: bool = False,
-                  queries=(), events=()) -> None:
+                  queries=(), events=(), launch: dict | None = None) -> None:
         """Declare a Web view from an HTML file with local static assets.
 
         Relative paths start in the installed package directory. Packaging
         happens at enable time. A rejected asset aborts activation.
         """
         self.view(name, label, load_web_document(Path(path)), project_only=project_only,
-                  queries=queries, events=events)
+                  queries=queries, events=events, launch=launch)
 
     def command(self, name: str, label: str, *, slot: str = "menu", project_only: bool = False):
         """Decorate a (context, args) handler returning OpenView or a JSON value."""
@@ -259,7 +263,7 @@ class Plugin:
 
     def tool(self, name: str, *, description: str, parameters: dict | None = None,
              required: list[str] | None = None, project_only: bool = True,
-             capability_query: bool = False, recommend_on_reference: bool = False):
+             capability_query: bool = False, recommend_on_reference: bool = False, page_entries=()):
         """Register an Agent tool for this enablement, separate from Web methods.
 
         The host namespaces the local name, validates the flat JSON Schema
@@ -284,9 +288,13 @@ class Plugin:
                 raise PluginError("parameters 须为字典，required 须为参数名列表")
             schema = {"type": "object", "properties": properties, "additionalProperties": False,
                       "required": list(properties) if required is None else required}
+            if isinstance(page_entries, str):
+                raise PluginError("page_entries 应为页面入口名称列表")
+            links = [_name(entry) for entry in page_entries]
             self._tools[name] = (dict(name=name, description=description, schema=schema,
                                       projectOnly=project_only, capabilityQuery=capability_query,
-                                      recommendOnReference=recommend_on_reference), function)
+                                      recommendOnReference=recommend_on_reference,
+                                      **({"pageEntries": links} if links else {})), function)
             return function
         return register
 

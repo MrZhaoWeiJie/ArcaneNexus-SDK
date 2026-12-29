@@ -12,8 +12,8 @@
 | 登记语言服务 | [ClangdLite 清单](ClangdLite/plugin.arcanenexus) | 安装本机 clangd 并确保工作台能从 PATH 找到它。启用代码编辑器后打开 C++ 文件，查看当前语言服务 |
 
 ```powershell
-python -B Python/dev.py pack examples/ProjectPulse build/ProjectPulse.arcplugin
-python -B Python/dev.py pack examples/FileNotes build/FileNotes.arcplugin --include page.html
+python -B arcanenexusdev.py pack examples/ProjectPulse build/ProjectPulse.arcplugin
+python -B arcanenexusdev.py pack examples/FileNotes build/FileNotes.arcplugin --include page.html
 ```
 
 在「设置 → 插件管理 → 从本地安装或更新」选择生成的包。确认后新插件会自动启用。更新时保留清单中的插件 ID，工作台会保留原有启停状态。ProjectPulse 的 `Web/` 和清单中声明的语言文件会自动收集，FileNotes 的 `page.html` 位于根目录，需显式包含。使用临时项目和文件试验编辑、保存、撤回与切换。
@@ -40,7 +40,7 @@ python -B Python/dev.py pack examples/FileNotes build/FileNotes.arcplugin --incl
 
 ### 同一插件切换语言
 
-三个 RenderRoutes 示例都在清单中声明 `localization`，默认使用 `en-US`。打包时 `Python/dev.py pack` 自动收录声明的 JSON 文件。TypeScript 编译只会生成脚本，还需把清单和整个 `Locales` 目录复制到脚本旁。启用示例后，切换工作台语言再查询同一批次。插件的管理页名称和查询进度随之切换，队列名和签收码保持原值。
+三个 RenderRoutes 示例都在清单中声明 `localization`，默认使用 `en-US`。打包时 `arcanenexusdev.py pack` 自动收录声明的 JSON 文件。TypeScript 编译只会生成脚本，还需把清单和整个 `Locales` 目录复制到脚本旁。启用示例后，切换工作台语言再查询同一批次。插件的管理页名称和查询进度随之切换，队列名和签收码保持原值。
 
 | 接入点 | 初始读取与后续切换 |
 | --- | --- |
@@ -53,4 +53,4 @@ python -B Python/dev.py pack examples/FileNotes build/FileNotes.arcplugin --incl
 
 ## 准备自己的版本
 
-先在清单和入口中换成自己的插件 ID、名称与作者，核对页面 ID、菜单命令和设置作用域。测试关闭页面、取消任务和禁用插件后的行为。上面的打包命令用于本地试验。分发包含本仓库内容的包时，请按[许可](../LICENSE)保留声明。可把许可复制到待打包目录，在 `pack` 命令末尾加 `--include LICENSE`。发布前查看[如何标明来源](../BRANDING.md)。
+先用 `arcanenexusdev.py new` 创建新工程，再移入需要的示例代码。保留生成的插件 ID，填写名称与作者，核对页面 ID、菜单命令和设置作用域。测试关闭页面、取消任务和禁用插件后的行为。上面的打包命令用于本地试验。分发包含本仓库内容的包时，请按[许可](../LICENSE)保留声明。可把许可复制到待打包目录，在 `pack` 命令末尾加 `--include LICENSE`。发布前查看[如何标明来源](../BRANDING.md)。

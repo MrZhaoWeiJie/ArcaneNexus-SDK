@@ -4,21 +4,31 @@
 
 **[下载 Windows 预发布版和 SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases)　·　[官网](https://arcanenexus.cn/)　·　[插件示例](examples/README.md)　·　[开发指南](docs/StableAPI.md)　·　[MITNC-1.0](LICENSE)**
 
-**让你的工具与 AI Agent 协作。** ArcaneNexus 是一款可通过插件扩展的 Windows 原生 AI 工作台。把已有的 C++ 库、脚本或服务接进来，让用户选中一个对象，带着版本和批注交给 Agent。你的插件决定这个对象如何定位、读取和修改。
+**把手边的工具接入 AI 工作台。** 选中合同中的一段话、表格里的一组单元格，或圈出图片中的高光。把选区、文件版本和要求一起交给 Agent，再回到原处核对结果。插件可以接入已有的 C++ 库、Python 脚本或团队服务，并告诉 Agent 如何读取和修改选中的对象。
+
+**1.0.0-alpha.2 · Windows x64 预发布版**　可以直接让 Agent 打开工作标签，在目标页继续操作。
+
+> 把同一个模型打开两次。第一个视口保持原样，第二个转到侧面，把光调柔和些。
+
+Agent 可以找到图形工作室，打开两个视口，按各自的实例 ID 调整。你能在工作页的悬浮对话里审批操作，也能随时接手。同一份文件打开多次，每条批注仍指向产生它的标签。调试着色器时，2D 画布可把当前画面另存为 PNG。
+
+**给插件开发者**　本版 SDK 提供 Windows 和鸿蒙共用的插件开发 Skill。把 SDK 目录交给编程 Agent，指定开发语言和目标平台。可选 Python、TypeScript 或 C++。原生页面需要匹配的 SDK 和工具链。WinUI 原生页面接口从 ABI 3 升至 ABI 6，需要重新编译。基础 C ABI 保持为 1。
 
 **第一次使用**　用 `/createplugin` 描述你要的工具。下方有一条可直接发给 Agent 的需求、安装方法、7 个随附插件和 16 类扩展入口。中英文图文介绍见[官网](https://arcanenexus.cn/)的「功能」和「开发者」。
 
 ## 平台与下载
 
-**GitHub 上的 Windows Alpha 1.0 是预发布测试版，参与测试完全自愿。** Microsoft Store 正在审核此前提交的版本。商店版正式上架后，我们会在官网和本仓库提供下载链接。
+**GitHub 上的 Windows x64 预发布版供自愿测试。** 商店版开放后，我们会补上 Microsoft Store 下载链接。
 
 | 平台 | 当前状态 |
 | --- | --- |
-| Windows x64 | [1.0.0-alpha.1 预发布说明、安装程序与 SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases) |
-| 鸿蒙 PC 版 | 正在制作中，暂未开放下载。 |
-| 鸿蒙平板版 | 正在制作中，暂未开放下载。 |
+| Windows x64 | [1.0.0-alpha.2 说明、安装程序与配套 SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases) |
+| 鸿蒙 PC 版 | 真机测试中，暂未开放下载。 |
+| 鸿蒙平板版 | 模拟器测试中，暂未开放下载。 |
 
-自愿参加测试的用户可在 **Releases** 中下载`ArcaneNexus-1.0.0-alpha.1-Windows-x64-Setup.exe`，并用同页的 `SHA256SUMS` 核对文件。
+本次只发布 Windows 客户端与配套开发包。基础 SDK 包含跨平台的插件模板和接口说明。鸿蒙客户端及 ArkUI 原生页面开发包未公开分发。
+
+在 **Releases** 中选择 `ArcaneNexus-1.0.0-alpha.2-Windows-x64-Setup.exe`，用同页的 `SHA256SUMS` 核对文件。开发插件时选用同一发布页的 SDK。
 
 独立安装程序尚未进行代码签名，Windows 可能提示未知发布者或阻止运行。GitHub 自动生成的 Source code 压缩包只含 SDK、文档和示例。
 
@@ -35,7 +45,15 @@
 
 ## 让 Agent 开发插件
 
-在 Windows 工作台的项目主会话里，输入 **`/createplugin`**，空一格后写需求。也可以先输入 `/`，选择「开发并安装或更新插件」。选中命令只会填入草稿，发送后才开始。
+以下步骤对应本目录的 SDK。安装插件前，请用 [SDKInfo.json](SDKInfo.json) 中的 `hostVersion` 核对工作台版本。
+
+把 [插件开发 Skill](skills/arcane-plugin-development/SKILL.md) 和 SDK 根目录交给外部编程 Agent 即可开始。也可直接要求它读取该文件和[接口调用示例](skills/arcane-plugin-development/references/interfaces.md)。开发机和目标系统可以不同，创建工程时按交付目标选择平台。编写与打包不要求安装工作台。
+
+例如，可以直接把下面的需求交给外部 Agent。
+
+> 请先读 `skills/arcane-plugin-development/SKILL.md`。用 Python 开发一个可在 Windows 和鸿蒙使用的工具插件，按首尾帧号计算总帧数。交付工程和 `.arcplugin`，检查 1001 到 1024 帧的结果，先不安装。
+
+在 Windows 或鸿蒙工作台的项目主会话里，输入 **`/createplugin`**，空一格后写需求。也可以先输入 `/`，选择「开发并安装或更新插件」。选中命令只会填入草稿，发送后才开始。
 
 **准备工作**　把同版基础 SDK 解压到可信项目中的 `SDK/`，确认能打开 [ProjectPulse](examples/ProjectPulse/) 示例。准备 Python 3.10 或更新版本，连接可用模型，启用内置工具。该命令需要「完全访问」工具权限，具体操作仍按审批设置执行。
 
@@ -114,9 +132,9 @@
 | 资产预览 | 放大图片，框选区域并添加到讨论。也可预览 Markdown 和 HTML，播放音视频需启用媒体引擎。 |
 | 文档工作室 | 查看并批注 DOCX、XLSX、PPTX、ODT、ODS、ODP 和 PDF。在「内容」中编辑支持的 Office 或 ODF 字段。PDF 只读，支持选文和框选，不含自动 OCR。 |
 | 代码编辑器 | 用 Monaco 编辑和保存源码。配置本地语言服务后可补全、查看诊断、跳到定义和查找引用。可用 `/installlsp` 配置受支持的语言服务。 |
-| 图形工作室 | 从「＋」打开 2D 画布或 3D 场景。调试片元或像素着色器、定时取帧、改变光照，检查 GLB 和静态 FBX 模型。 |
+| 图形工作室 | 在 2D 画布中调试着色器，暂停后点「保存 PNG」导出当前画面。用模型预览器查看 GLB 和静态 FBX，调整视角与光照，保留原始文件。 |
 | 媒体引擎 | 在回复或资源页播放音视频，提取视频帧和音频片段，导出 PNG 或压缩为 MP4。格式支持取决于系统和本机编解码器。 |
-| 浏览器 | 从「查看 → 新建网页标签页」打开网页，用 @ 引用已连接的标签页，让 Agent 在授权范围内读取网页、操作或截图。连接外部 Chrome 或 Edge 需另装扩展。 |
+| 浏览器 | 可直接让 Agent 在新的内置标签访问网址，也可用 @ 引用已有页面。操作时点击「我来接管」可暂停该页的 Agent 操作。连接外部 Chrome 或 Edge 需另装扩展。 |
 | 会话特效 | 在「用户偏好 → 外观」调整流式文字出现方式和动态背景。停用此插件后，工作台使用原生显示方式。 |
 
 </details>
@@ -197,7 +215,7 @@ if (a !== b) {
 
 ## 原生绘制示例 · 图形工作室
 
-Windows 工作台使用 C++ 内核和 WinUI 3。图形工作室在原生页面中管理自己的渲染器与 GPU 资源，把参数调整、固定条件取帧等能力提供给 Agent。下面两张图展示同一插件的不同页面。
+图形工作室是随工作台提供的原生插件示例。2D 画布和模型预览器共用一个插件，渲染器和 GPU 资源由插件管理。你可以让 Agent 调整着色器参数，在相同时间取帧，对照修改前后的画面。
 
 | 在相同条件下复查一帧 | 在项目里打开模型 |
 | --- | --- |
@@ -214,11 +232,70 @@ Windows 工作台使用 C++ 内核和 WinUI 3。图形工作室在原生页面�
 在仓库根目录打开 PowerShell。只需 Python 3.10 或更新版本，即可打包一个只读查询工具。
 
 ```powershell
-python -B Python/dev.py pack examples/ShotLedger build/ShotLedger.arcplugin
+python -B arcanenexusdev.py pack examples/ShotLedger build/ShotLedger.arcplugin
 python -B -m unittest discover -s Tests -p "PythonWorker.py" -k shot_ledger -v
 ```
 
 第二条命令会在本地启停工具并检查回执，不调用在线模型。安装生成的插件后，在项目会话中问「SH-017 的灯光交付由哪一组签收？签收单号是什么？」示例数据应返回青岚组和 `LX-7284-QN`。请检查实际工具调用记录，确认结果来自插件。
+
+### 新建插件项目
+
+运行 `python arcanenexusdev.py help` 查看命令总览。用 `python arcanenexusdev.py help new` 或 `python arcanenexusdev.py help pack` 查看参数和示例。各命令也支持 `-h` 和 `--help`。
+
+在 SDK 根目录打开 PowerShell，用 Python 3.10 或更高版本运行 `arcanenexusdev.py`。请选择尚未创建的目录。`--name` 可指定显示名称，省略时使用目录名。
+
+```text
+python arcanenexusdev.py new <新目录> [--name <显示名称>] --language python|ts|cpp --platform windows|harmonyos|both
+```
+
+`new` 为每个新工程生成一次 `plugin.` 加 UUID v4 的 32 位小写十六进制 ID，写入清单及需要它的入口。同名工程有各自的 ID。把生成的工程纳入版本管理，更新、换机和跨平台构建都沿用它。`pack` 读取清单并保留 ID。独立发布新插件时先用 `new` 建工程，再移入需要的实现，避免复用示例或原插件的身份。
+
+语言和平台都必填，各选一个值，取值不区分大小写。`--language` 可简写为 `--lang`，`ts` 和 `cpp` 也可写作 `typescript` 和 `c++`。
+
+```powershell
+python arcanenexusdev.py new build/MyPanel --name "工作区面板" --language python --platform both
+python arcanenexusdev.py pack build/MyPanel build/MyPanel.arcplugin
+
+python arcanenexusdev.py new HelloTS --language ts --platform both
+tsc -p HelloTS
+python arcanenexusdev.py pack HelloTS build/HelloTS.arcplugin
+
+python arcanenexusdev.py new HelloCpp --language cpp --platform both
+cmake -S HelloCpp -B build/hello -DCMAKE_PREFIX_PATH="$PWD"
+cmake --build build/hello --config Release
+python arcanenexusdev.py pack build/hello/package/Release build/HelloCpp-Windows.arcplugin
+```
+
+- **Python** 生成 Web 标签页和帮助菜单，可直接从项目根目录打包。
+- **TypeScript** 生成 `main.mts`、`tsconfig.json` 和 SDK 类型声明 `worker.d.mts`。用 `tsc` 编译出 `dist/main.mjs` 后，从含清单的项目根目录打包。
+- **C++** 生成 `main.cpp`、`plugin.arcanenexus.in` 和 `CMakeLists.txt`。上例用 Windows x64 的 Visual Studio 工具链构建，从 `build/hello/package/Release` 打包。
+
+TypeScript 和 C++ 示例都向 Agent 提供 `hello` 问候工具。选择 `both` 时，Python 和 TypeScript 各自只需一个双平台包。C++ 共用一份工程，按平台和架构分别构建，CMake 根据实际目标生成单平台清单。[鸿蒙构建](docs/StableAPI.md)需另用构建目录，指定 Native SDK 工具链和 `-DCMAKE_BUILD_TYPE=Release`，按设备要求签名 `.so` 后再打包。
+
+### 直接生成插件安装包
+
+开发和打包只需 SDK 及相应的语言工具链。安装、启用、页面交互和会话工具联调需要客户端。
+
+源码和工程文件可自行组织。交给 `pack` 的目录根部放 `plugin.arcanenexus`，`module` 和其他文件路径从这里起算，子目录使用 `/` 分隔。入口名称可自行决定。每份清单只指定一个入口，原生插件按目标平台和架构分别打包。
+
+| 开发语言 | `runtime` | `module` 示例 | 打包前准备 |
+| --- | --- | --- | --- |
+| Python | `python` | `main.py` | 准备脚本和实际需要的文件 |
+| TypeScript | `javascript` | `main.mjs` | 先将 `.mts` 编译成 `.mjs`。也支持 `.js` 和 `.cjs` 入口 |
+| C++ · Windows | `native` 或 `native-process` | `RenderRoutes.dll` | 用匹配目标架构的编译器生成 DLL |
+| C++ · 鸿蒙 | `native` 或 `native-process` | `libRenderRoutes.so` | 用目标 ABI 的鸿蒙工具链编译，按设备要求签名 |
+
+创建 C++ 工程时加 `--runtime native-process` 可选用独立进程，省略则为 `native`。两种方式都需要目标系统允许加载该库。
+
+完整示例见 [RenderRoutes 构建步骤](docs/StableAPI.md)。
+
+`pack` 会校验清单并直接写出 ZIP 格式的 `.arcplugin`，无需手动压缩或改后缀。输入目录根部须有 `plugin.arcanenexus`，输出文件须尚不存在。打包器自动收录清单、入口、清单声明的语言资源及 `Web/` 下支持的静态资源。其他文件用 `--include` 指定相对于输入目录的路径，每个文件写一次。例如 FileNotes 的页面位于插件根目录。
+
+```powershell
+python -B arcanenexusdev.py pack examples/FileNotes build/FileNotes.arcplugin --include page.html
+```
+
+在插件管理页选择「从本地安装或更新」，选中生成的文件。原生插件应先为目标平台编译并按平台要求签名，再打包。Windows 的 `native` 和 `native-process` 入口使用 `.dll`，鸿蒙的两种原生入口使用 `.so` 并在 `platforms` 中声明 `HarmonyOS`。打包器保留库文件的原始字节，不代办签名或申请宿主权限。
 
 ## 按任务选择入口
 
@@ -241,14 +318,7 @@ python -B -m unittest discover -s Tests -p "PythonWorker.py" -k shot_ledger -v
 2. 在工作台「设置 → 插件管理 → 从本地安装或更新」选择 [examples/ProjectPulse/plugin.arcanenexus](examples/ProjectPulse/plugin.arcanenexus)，核实来源并确认「安装并启用」。
 3. 打开一个项目，点标签栏「＋ → 项目概览」。试着保存便笺、关闭标签再打开，或点击「统计文件类型」。示例只把便笺留在当前项目的插件目录中。
 
-创建自己的插件并打包。将 `com.example.hello` 换成你维护的稳定 ID。
-
-```powershell
-python -B Python/dev.py new com.example.hello build/MyPanel
-python -B Python/dev.py pack build/MyPanel build/MyPanel.arcplugin
-```
-
-安装 `build/MyPanel.arcplugin` 后从新标签菜单打开。修改源文件后重新打包，使用插件管理页的本地更新。插件在入口脚本中使用 `import arcane as anx`，页面可直接调用 `window.arcane`。工作台负责加载运行时，发布插件时只提供自己的代码和资源。
+使用上面的 Python 模板时，安装 `build/MyPanel.arcplugin` 后从新标签菜单打开。修改源文件后重新打包，使用插件管理页的本地更新。插件在入口脚本中使用 `import arcane as anx`，页面可直接调用 `window.arcane`。工作台负责加载运行时，发布插件时只提供自己的代码和资源。
 
 进一步阅读 [创建和打包](docs/Python插件快速开发.md)、[Python API](docs/Python插件与SDK.md)、[JavaScript API](docs/JavaScript插件SDK.md)、[类型声明](JavaScript/arcane.d.ts)、[本地静态资源](docs/Python插件静态资源.md) 及 [项目数据路径](docs/Python插件运行时与路径.md)。
 
@@ -264,11 +334,11 @@ python -B Python/dev.py pack build/MyPanel build/MyPanel.arcplugin
 
 ```powershell
 $sdk = (Get-Location).Path
-cmake -S examples/Hello -B build/Hello -A x64 "-DCMAKE_PREFIX_PATH=$sdk"
-cmake --build build/Hello --config Release
+cmake -S examples/Hello -B build/HelloMenu -A x64 "-DCMAKE_PREFIX_PATH=$sdk"
+cmake --build build/HelloMenu --config Release
 ```
 
-安装 `build/Hello/package/Release/plugin.arcanenexus` 后启用并点击「帮助 → SDK Hello」。宿主日志会出现 `example.greet`。其他 CMake 工程可使用 `find_package(ArcaneNexusPluginSDK 1.0 CONFIG REQUIRED)` 和 `ArcaneNexus::PluginSDK`。详见 [C 和 C++ 开发指南](docs/StableAPI.md)。
+安装 `build/HelloMenu/package/Release/plugin.arcanenexus` 后启用并点击「帮助 → SDK Hello」。宿主日志会出现 `example.greet`。其他 CMake 工程可使用 `find_package(ArcaneNexusPluginSDK 1.0 CONFIG REQUIRED)` 和 `ArcaneNexus::PluginSDK`。详见 [C 和 C++ 开发指南](docs/StableAPI.md)。
 
 Hello 在工作台内加载。需要独立进程时请参考 [RenderRoutes 的构建选项](examples/RenderRoutes/CMakeLists.txt)。只安装可信插件。发布时确保 `plugin.arcanenexus` 位于归档根目录，带上适用的许可声明。请勿打包密钥、账号信息或个人项目数据。
 

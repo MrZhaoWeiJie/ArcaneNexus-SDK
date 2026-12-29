@@ -1,7 +1,8 @@
-"""Create and package an ArcaneNexus Python plugin without importing its code."""
+"""创建 Python、TypeScript 或 C++ 插件工程，或将已有插件打包为 .arcplugin。"""
 from __future__ import annotations
 
 import argparse
+from html import escape
 import json
 import os
 from pathlib import Path
@@ -9,11 +10,19 @@ import re
 import stat
 import sys
 import tempfile
+import uuid
 import zipfile
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+SDK = Path(__file__).resolve().parent
+sys.path.insert(0, str(SDK / "Python"))
 from arcane import PluginError
 from arcane.web import _component, _IMAGES
+
+# Source and exported SDKs differ in the casing of the examples directory.
+_EXAMPLES = SDK / "Examples"
+if not _EXAMPLES.is_dir():
+    _EXAMPLES = SDK / "examples"
+_NATIVE = {"arkui": ("harmonyos", "NativeCard"), "winui": ("windows", "ShotCards")}
 
 _MAIN = '''from pathlib import Path
 import arcane as anx
@@ -77,6 +86,106 @@ refresh.addEventListener("click", readWorkspace)
 readWorkspace()
 '''
 
+_TS = '''import type { Plugin } from "./worker.mjs";
+
+const plugin: Plugin = {
+  id: "@ID@",
+  tools: {
+    hello: {
+      description: "返回 @NAME@ 插件的问候语。",
+      schema: { type: "object", properties: {}, additionalProperties: false },
+      run() {
+        return { message: "你好，来自 @NAME@！" };
+      }
+    }
+  }
+};
+
+export default plugin;
+'''
+
+_TSCONFIG = '''{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "strict": true,
+    "noEmitOnError": true,
+    "rootDir": ".",
+    "outDir": "dist"
+  },
+  "files": ["main.mts"]
+}
+'''
+
+_CPP = '''#include <ArcanePlugin.hpp>
+#include <ArcaneTools.h>
+#include <string_view>
+
+namespace
+{
+int32_t ARCANE_PLUGIN_CALL Hello(void*, const ArcaneToolCall* call) noexcept
+{
+    if (!call || call->size < sizeof(*call) || !call->cancelled || !call->reply)
+        return ARCANE_PLUGIN_FAILED;
+    if (call->cancelled(call->context)) return ARCANE_TOOL_CANCELLED;
+    return call->reply(call->context, %s);
+}
+
+class Plugin final
+{
+    ArcanePluginTool tool_{
+        "hello", "返回 %s 插件的问候语。",
+        R"({"type":"object","properties":{},"additionalProperties":false})",
+        0, this, Hello
+    };
+    ArcanePluginTools tools_{sizeof(ArcanePluginTools), 1, &tool_};
+public:
+    explicit Plugin(ArcaneHostApi const&) {}
+    const void* Query(std::string_view key) const noexcept
+    {
+        return key == ARCANE_PLUGIN_TOOLS_V1 ? &tools_ : nullptr;
+    }
+};
+}
+
+ARCANE_PLUGIN_ENTRY
+{
+    return arcane::sdk::PublishInstance<Plugin>(host, plugin, "%s");
+}
+'''
+
+_CMAKE = '''cmake_minimum_required(VERSION 3.21)
+project(ArcanePlugin LANGUAGES CXX)
+
+set(supported_platforms @PLATFORMS@)
+if(CMAKE_SYSTEM_NAME STREQUAL "OHOS")
+    set(ARCANE_PLATFORM HarmonyOS)
+elseif(WIN32)
+    set(ARCANE_PLATFORM Windows)
+else()
+    message(FATAL_ERROR "Unsupported target system: ${CMAKE_SYSTEM_NAME}")
+endif()
+if(NOT ARCANE_PLATFORM IN_LIST supported_platforms)
+    message(FATAL_ERROR "Target ${ARCANE_PLATFORM} is outside this project (allowed platforms: ${supported_platforms})")
+endif()
+
+# The public SDK supplies headers outside the target toolchain's sysroot.
+find_package(ArcaneNexusPluginSDK 1.0 CONFIG REQUIRED NO_CMAKE_FIND_ROOT_PATH)
+add_library(Plugin MODULE main.cpp)
+target_compile_features(Plugin PRIVATE cxx_std_17)
+target_link_libraries(Plugin PRIVATE ArcaneNexus::PluginSDK)
+if(MSVC)
+    target_compile_options(Plugin PRIVATE /utf-8)
+endif()
+
+set(package "${CMAKE_CURRENT_BINARY_DIR}/package/$<CONFIG>")
+set_target_properties(Plugin PROPERTIES OUTPUT_NAME "@ID@"
+    RUNTIME_OUTPUT_DIRECTORY "${package}" LIBRARY_OUTPUT_DIRECTORY "${package}")
+configure_file(plugin.arcanenexus.in manifest.in @ONLY)
+file(GENERATE OUTPUT "${package}/plugin.arcanenexus" INPUT "${CMAKE_CURRENT_BINARY_DIR}/manifest.in")
+'''
+
+_PLATFORMS = {"windows": ["Windows"], "harmonyos": ["HarmonyOS"], "both": ["Windows", "HarmonyOS"]}
 _WEB = {".html", ".htm", ".css", ".js", *_IMAGES}
 _PRIVATE = re.compile(r"(?:^|[._-])(?:secrets?|credentials?|passwords?|tokens?|keys?|private|"
                       r"api[_-]?key|id_rsa|id_ed25519|dotenv|env|venv)(?:[._-]|$)", re.I)
@@ -117,23 +226,97 @@ def _directory(path: Path, *, create=False) -> Path:
     return current
 
 
-def new(plugin_id: str, folder: Path) -> None:
-    _plugin_id(plugin_id)
+def _native_project(template: str, plugin_id: str, name: str) -> tuple[dict, dict[str, str]]:
+    root = _EXAMPLES / _NATIVE[template][1]
+    manifest = json.loads((root / "plugin.arcanenexus").read_bytes())
+    old_id = manifest["id"]
+    manifest.update(id=plugin_id, name=name, author="")
+    if template == "arkui":
+        # The ArkUI CMake entry reads the ID from this manifest.
+        return manifest, {file: (root / file).read_text(encoding="utf-8") for file in ("Card.cpp", "CMakeLists.txt")}
+
+    # WinUI also uses the example's identity in menu commands, resource keys and a global tool name.
+    text_key = manifest["textKey"]
+    manifest["textKey"] = plugin_id
+    menu = "Workbench.Menu.Help.ExampleShotCards"
+    leaf = plugin_id.replace(".", "_")
+    menu_path = "Workbench.Menu.Help." + leaf
+    tool = leaf + "_frames"
+    source = (root / "ShotCards.cpp").read_text(encoding="utf-8")
+    project = (root / "ShotCards.vcxproj").read_text(encoding="utf-8")
+    files = {
+        "ShotCards.cpp": source.replace(old_id, plugin_id).replace(text_key, plugin_id)
+                              .replace(menu, menu_path).replace("example_count_shot_frames", tool),
+        "ShotCards.vcxproj": re.sub(r"<ProjectGuid>.*?</ProjectGuid>", f"<ProjectGuid>{{{uuid.uuid4()}}}</ProjectGuid>", project),
+    }
+    for file in manifest["localization"]["resources"].values():
+        catalog = json.loads((root / file).read_bytes())
+        catalog = {key.replace(text_key, plugin_id).replace(menu, menu_path): value
+                   for key, value in catalog.items()}
+        catalog[plugin_id + ".Name"] = name
+        files[file] = json.dumps(catalog, ensure_ascii=False, indent=2) + "\n"
+    return manifest, files
+
+
+def new(folder: Path, language: str, platform: str, *, name: str | None = None,
+        runtime: str | None = None, template: str | None = None) -> None:
+    cpp = language in ("cpp", "c++")
+    if runtime and not cpp:
+        raise PluginError("--runtime 仅适用于 C++ 工程")
+    if template:
+        target_platform, _ = _NATIVE[template]
+        if not cpp or platform != target_platform or runtime == "native-process":
+            raise PluginError(f"{template} 需要 --language cpp --platform {target_platform} 和进程内运行方式")
     _component(folder.name)
+    name = folder.name if name is None else name.strip()
+    if not name or re.search(r"[\x00-\x1f\x7f]", name):
+        raise PluginError("插件名称不能为空或包含控制字符")
+
+    # Allocate once per new project. pack preserves the manifest, including for updates.
+    plugin_id = "plugin." + uuid.uuid4().hex
+    platforms = _PLATFORMS[platform]
+    manifest_file = "plugin.arcanenexus"
+    literal = json.dumps(name, ensure_ascii=False)[1:-1]
+    # Only the portable C++ template passes the manifest through configure_file(@ONLY).
+    display = "@NAME@" if cpp and not template else name
+    manifest = {"id": plugin_id, "name": display, "version": "1.0.0-alpha", "category": "工具",
+                "author": "", "sdkVersion": 1, "platforms": platforms}
+    if template:
+        manifest, files = _native_project(template, plugin_id, name)
+    elif language == "python":
+        manifest.update(runtime="python", module="main.py", description="读取当前工作区并显示问候语。",
+                        usage="启用后从标签栏「＋」或帮助菜单打开。")
+        files = {"main.py": _MAIN.replace("@NAME@", literal), "Web/index.html": _HTML.replace("@NAME@", escape(name)),
+                 "Web/style.css": _CSS, "Web/main.js": _JS}
+    else:
+        manifest.update(description=f"向 Agent 提供 {display} 的问候工具。",
+                        usage=f"启用后请 Agent 调用 {display} 插件的 hello 工具。")
+        if language in ("ts", "typescript"):
+            manifest.update(runtime="javascript", module="dist/main.mjs")
+            # The type-only import disappears during compilation. Keep projects movable.
+            files = {"main.mts": _TS.replace("@ID@", plugin_id).replace("@NAME@", literal), "tsconfig.json": _TSCONFIG,
+                     "worker.d.mts": (SDK / "JavaScript/worker.d.mts").read_text(encoding="utf-8")}
+        else:
+            # Emit one manifest per actual build target, including for a dual-platform project.
+            manifest_file += ".in"
+            manifest.update(runtime=runtime or "native", module="$<TARGET_FILE_NAME:Plugin>", platforms=["@ARCANE_PLATFORM@"])
+            reply = json.dumps({"message": f"你好，来自 {name}！"}, ensure_ascii=False)
+            files = {"main.cpp": _CPP % (json.dumps(reply, ensure_ascii=False), literal, plugin_id),
+                     "CMakeLists.txt": _CMAKE.replace("@PLATFORMS@", " ".join(platforms)).replace("@ID@", plugin_id)}
+    definition = json.dumps(manifest, ensure_ascii=False, indent=2)
+    if manifest_file.endswith(".in"):
+        # Keep the name literal through both configure_file and file(GENERATE).
+        definition = definition.replace("@NAME@", literal.replace("@", r"\u0040").replace("$", r"\u0024"))
+    files[manifest_file] = definition + "\n"
     target = _directory(folder.parent, create=True) / folder.name
-    name = plugin_id.rsplit(".", 1)[-1]
-    manifest = {"id": plugin_id, "name": name, "version": "1.0.0-alpha", "category": "工具",
-                "author": "", "description": "读取当前工作区并显示问候语。",
-                "usage": "启用后从标签栏「＋」或帮助菜单打开。",
-                "runtime": "python", "sdkVersion": 1, "platforms": ["Windows"], "module": "main.py"}
     target.mkdir()  # Exclusive even for an existing empty directory.
-    (target / "Web").mkdir()
-    for filename, text in (("main.py", _MAIN), ("Web/index.html", _HTML),
-                           ("Web/style.css", _CSS), ("Web/main.js", _JS),
-                           ("plugin.arcanenexus", json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")):
-        with (target / filename).open("x", encoding="utf-8", newline="\n") as stream:
-            stream.write(text.replace("@NAME@", name))
-    print(target / "plugin.arcanenexus")
+    for filename, text in files.items():
+        path = target / filename
+        if path.parent != target:
+            path.parent.mkdir(exist_ok=True)
+        with path.open("x", encoding="utf-8", newline="\n") as stream:
+            stream.write(text)
+    print(target / manifest_file)
 
 
 def _unique(items):
@@ -221,10 +404,10 @@ def _manifest(data: bytes) -> tuple[str, list[str]]:
     if value.get("option") or value.get("dataDirectory"):
         raise PluginError("此打包器不处理独立窗口启动选项")
     platforms = value.get("platforms")
-    if (not isinstance(platforms, list) or platforms and "Windows" not in platforms
+    if (not isinstance(platforms, list) or platforms and "Windows" not in platforms and "HarmonyOS" not in platforms
             or any(not isinstance(item, str) or not _IDENTIFIER.fullmatch(item)
                    or item in {".", ".."} for item in platforms)):
-        raise PluginError("platforms 应为空数组或包含 Windows 的平台列表")
+        raise PluginError("platforms 应为空数组或包含 Windows、HarmonyOS 中至少一项的平台列表")
     servers = value.get("languageServers", [])
     if not isinstance(servers, list):
         raise PluginError("languageServers 须为列表")
@@ -250,10 +433,15 @@ def _manifest(data: bytes) -> tuple[str, list[str]]:
                 if field != "args" and (not _IDENTIFIER.fullmatch(text) or text in (".", "..")
                                         or text.startswith(".") != (field == "extensions")):
                     raise PluginError(f"无效的语言服务字段 {field}")
-    suffixes = {"python":(".py",), "javascript":(".js",".mjs",".cjs"),
-                "native":(".dll",), "native-process":(".dll",)}
-    if Path(value["module"]).suffix not in suffixes[value["runtime"]]:
+    suffixes = {"python": (".py",), "javascript": (".js", ".mjs", ".cjs"),
+                "native": (".dll", ".so"), "native-process": (".dll", ".so")}
+    suffix = Path(value["module"]).suffix
+    if suffix not in suffixes[value["runtime"]]:
         raise PluginError("插件入口与运行方式不匹配")
+    if platforms and suffix in (".dll", ".so"):
+        target = "Windows" if suffix == ".dll" else "HarmonyOS"
+        if target not in platforms:
+            raise PluginError(f"{suffix} 入口要求 platforms 包含 {target}")
     services = value.get("services", {})
     if not isinstance(services,dict):
         raise PluginError("services 须为对象")
@@ -395,19 +583,59 @@ def pack(folder: Path, output: Path, include: list[str]) -> None:
 
 
 def main():
-    cli = argparse.ArgumentParser(description=__doc__)
+    cli = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""从 SDK 根目录开始
+  python %(prog)s help new
+  python %(prog)s help pack
+  python %(prog)s new Hello --name "问候助手" --language python --platform both
+  python %(prog)s pack Hello build/Hello.arcplugin""")
     commands = cli.add_subparsers(dest="command", required=True)
-    create = commands.add_parser("new", help="在新目录中创建可安装的 Python 插件")
-    create.add_argument("id")
-    create.add_argument("folder", type=Path)
-    package = commands.add_parser("pack", help="验证清单并生成新的 .arcplugin")
-    package.add_argument("folder", type=Path)
-    package.add_argument("output", type=Path)
+    create = commands.add_parser(
+        "new", help="按语言和目标平台创建插件工程", formatter_class=argparse.RawDescriptionHelpFormatter,
+        description="自动生成插件 ID 并写入工程。更新、换机和跨平台构建沿用同一工程和 ID。\n"
+                    "语言和目标平台均为必填，取值不区分大小写。双平台脚本共用一个包，C++ 共用源码并分别构建。",
+        epilog="""创建示例
+  python %(prog)s Hello --name "问候助手" --language python --platform both
+  python %(prog)s Ledger --lang ts --platform windows
+  python %(prog)s Render --lang cpp --platform harmonyos
+
+Python 可直接打包。TypeScript 先运行 tsc -p Ledger。C++ 用目标工具链构建后打包。
+运行 python arcanenexusdev.py help pack 查看打包示例。""")
+    create.add_argument("folder", type=Path, help="要创建的工程目录，须尚不存在")
+    create.add_argument("--name", help="插件显示名称，默认使用新目录名")
+    templates = [key for key, (_, sample) in _NATIVE.items() if (_EXAMPLES / sample / "plugin.arcanenexus").is_file()]
+    if templates:
+        create.add_argument("--template", choices=templates, help="按目标平台创建进程内 C++ 工程，winui 对应 windows，arkui 对应 harmonyos，与开发机系统无关")
+    create.add_argument("--language", "--lang", required=True, type=str.lower,
+                        choices=("python", "ts", "typescript", "cpp", "c++"), help="Python、TypeScript 或 C++")
+    create.add_argument("--platform", required=True, type=str.lower, choices=tuple(_PLATFORMS),
+                        help="目标系统 Windows、HarmonyOS 或双平台 both，不限开发机系统")
+    create.add_argument("--runtime", choices=("native", "native-process"),
+                        help="C++ 运行方式，默认 native，选择 native-process 在独立进程执行")
+    package = commands.add_parser(
+        "pack", help="验证清单并生成新的 .arcplugin", formatter_class=argparse.RawDescriptionHelpFormatter,
+        description="沿用 plugin.arcanenexus 的插件 ID，验证清单和入口文件并生成 .arcplugin。已有文件不会被覆盖。",
+        epilog="""打包示例
+  python %(prog)s Hello build/Hello.arcplugin
+  python %(prog)s Ledger build/Ledger.arcplugin
+  python %(prog)s build/render/package/Release build/Render.arcplugin
+  python %(prog)s examples/FileNotes build/FileNotes.arcplugin --include page.html
+
+Python 和 TypeScript 模板从工程根目录打包。C++ 从构建产物目录打包，鸿蒙原生库按设备要求先签名。""")
+    package.add_argument("folder", type=Path, help="包含 plugin.arcanenexus 和运行入口的目录，支持 Python、编译后的 JavaScript 和原生库")
+    package.add_argument("output", type=Path, help="新建 .arcplugin 文件的路径")
     package.add_argument("--include", action="append", default=[], help="额外模块文件的包内相对路径，可重复")
-    args = cli.parse_args()
+    guide = commands.add_parser("help", help="查看全部命令或指定命令的参数和示例")
+    guide.add_argument("topic", nargs="?", choices=tuple(commands.choices), help="省略时显示总览")
+    args = cli.parse_args(sys.argv[1:] or ["--help"])
+    if args.command == "help":
+        commands.choices.get(args.topic, cli).print_help()
+        return
     try:
         if args.command == "new":
-            new(args.id, args.folder)
+            new(args.folder, args.language, args.platform, name=args.name, runtime=args.runtime,
+                template=getattr(args, "template", None))
         else:
             pack(args.folder, args.output, args.include)
     except FileExistsError:

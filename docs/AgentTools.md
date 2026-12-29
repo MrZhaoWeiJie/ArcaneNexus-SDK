@@ -12,9 +12,87 @@
 | 点击菜单或操作网页 | 命令、页面方法和页面任务 | 只有显式声明为工具的功能才可由 Agent 调用 |
 | 说明何时、按什么步骤操作 | Skill 的说明和正文 | 步骤涉及工具时仍需有调用权限 |
 
+## 操作插件功能页
+
+在 Windows 或鸿蒙工作台的会话中输入 `@`，可按已启用插件的名字、ID 或简介查找当前作用域有可独立调用工具的来源。选择后插入与文件、标签同样的行内引用块，例如 `@图形工作室`。草稿和历史用 `plugin_ref` 保存稳定插件 ID，用 `title` 保存选中时的名称。引用可整块复制、粘贴和删除，粘贴时来源不可用则保留为文字。手输或历史中的普通 `@插件ID` 文本不会被解析为插件引用。结构化引用只提示本轮优先发现这个来源的工具。只有当前会话获准使用、未被排除且装得下的工具才会进入模型请求。提及插件不会打开页面、自动执行工具、代替授权或取得某个标签的控制权。插件停用时撤回相应来源。要操作某个已打开的标签，仍须提供它的真实引用或使用已获准的页面实例。
+
+描述应包含用户会说的业务词、支持的文件类型和可直接使用的参数。搜索会匹配工具名、说明、来源 ID 和简介。图形工作室可以只接收一个项目模型路径，自行新建页面并载入。提供类似能力时，插件应先验证输入，区分新建和复用已有实例，对外返回实际结果。
+
+Windows 与鸿蒙使用同一套命令。插件在工作台登记可从「＋」独立新建的页面后，主会话可按当前权限发现和打开它。只提供文件处理器、菜单或后台工具的插件无需声明额外页面。
+
+| 命令 | 参数和结果 |
+| --- | --- |
+| `list_workbench_pages` | 当前工作台可开的 `entries` 和本会话可定位的工作页面 `instances`。可按 `plugin_id`（插件名或 ID）、`scope`（global / project）、`entry_id` 和项目相对路径 `path` 过滤。只读已发布声明。 |
+| `open_workbench_page` | 传 `items` 数组。每项可给 `plugin_id`、`entry_id`、`paths` 和插件定义的 `payload`。只有 `paths` 时按默认关联打开。宿主绑定当前代次。 |
+| `operate_workbench_page` | 传 `page_instance_id`、`operation` 和可选 `payload_json`。`activate` 激活原实例，回执中的 `previous_page_instance_ids` 列出切换前活动窗口内其他可见页的 ID，无此类页面时省略。文件页支持 inspect、capture、save、save_as 及插件声明的操作。另存只创建新文件。 |
+| `close_workbench_page` | 只传 `page_instance_id`。只关闭本会话创建的有效功能页或干净文件页。接管、操作中、未保存或已失效时拒绝。网页沿用浏览器关闭权限。 |
+
+```json
+{
+  "items": [
+    {"plugin_id":"arcane.workbench.graphics","entry_id":"scene","paths":["models/a.glb","models/b.glb"]},
+    {"plugin_id":"arcane.workbench.graphics","entry_id":"canvas","paths":["sky.frag"],"payload":{"animate":true}},
+    {"paths":["notes.md","report.pdf"]}
+  ]
+}
+```
+
+每个路径对应一次打开，按组序和路径顺序展开。新建空页时省略 `paths`，重复新建可重复传入同一入口。显式空数组无效。同一文件的独立场景可打开多次。已打开的文档按原有文件规则复用草稿，不改变默认打开方式或转移关闭权。多选不隐含并发。逐项看 `ok`、`state`、`created`、`page_instance_id`、`result` 或 `error`，部分成功时只处理失败项，取消时保留已完成的结果。`mounted` 表示宿主已挂载，`loading` 表示仍在加载，`ready` 表示插件已确认载入。代次是校验信息，不作为调用参数。
+
+工具目录可用 `search_tools({"view":"sources","query":"图形工作室"})` 查来源，再用 `view:"browse"` 配合 `source_type`、`source_id`、`entry_id` 或 `scope` 筛选。也可以直接按业务词搜索。网页插件的页面声明可增加 `launch`，通过 `(await arcane.view.info()).data.launch` 读取初始的 `path` 和 `payload`。Python 工具使用 `page_entries`，TS 工具使用 `pageEntries` 关联本地页面名。详见插件开发 Skill 的接口参考。
+
+### 当前页面与历史批注
+
+工作台向会话按需附带最新页面快照。每个 `page_instance_id` 只描述一次，包含 `selected`、`visible`、`window_active`、`control`、`actions` 和状态修订 `revision`。插件在 `metadata` 中发布业务状态。渲染表面的 `presented` 独立于标签选中状态。使用 `read_annotation({"annotation_id":"实际批注 ID"})` 读取选取时的快照。按原实例关联页面，不要将过期批注改投新开的同路径文件。
+
+输入中明确引用了标签时，快照中的 `tab_ref_id` 可用于匹配该条 `tab_ref`。操作页面始终传 `page_instance_id`。若快照含 `unmatched_page_ids`，这些来源当前没有匹配的实例。若有 `omitted`，表示受本次上下文预算限制省略了部分页面，可按需查询。刚切离的页面会优先保留当前状态，便于在同轮比对前后两个实例。
+
+```javascript
+const page = await arcane.view.info();
+await arcane.view.publishMetadata({ mode: "preview", page: 3 });
+await arcane.view.publishMetadata(null);
+```
+
+脚本插件通过页面端公开接口发布。Windows 原生页面使用 `WorkbenchViewContext::PublishMetadata`，鸿蒙使用 `NativePageContext::PublishMetadata`。发布的状态在本次工具组之后的正常模型续答中可见。页面刷新本身不会发起模型请求。可见性数据和批注都不授予控制权。
+
+若专业工具需要操作页面，在它的参数声明中加入 `"page_instance_id": {"type":"string","description":"本插件打开回执中的 page_instance_id"}`。只支持页面操作的工具把该字段列为必填。仍由插件定义其余参数、结果及专业行为。宿主核对本次调用的插件、启用代次、当前项目、主会话与目标实例，然后在页面显示操作状态。插件处理函数从参数读取实例，按自身上下文映射到对应页面。没有映射、页面未就绪或目标已关闭时返回明确失败。控件更新应交给插件所属的 UI 线程。
+
+用户接管时，宿主通过已有的工具取消信号通知处理函数。检查取消后停止后续动作，保留已提交的结果，不自动重放。无需插件为每个平台单独实现接管按钮。不传 `page_instance_id` 的普通工具沿用原有调用方式。网页访问由浏览器插件直接提供，内置网页用目录中的 `browser` 入口和 `payload.url` 打开，用户已有标签用 `@` 指定。
+
+## 在真实文件页接入 Agent
+
+文件仍按工作台的文件关联打开。指定处理器时同时传入插件和入口，只影响本次打开。已经打开的文件不会被强制切换处理器。文件打开回执给出 `plugin_id`、`entry_id` 和 `page_instance_id`，不含编辑控制器或原生指针。切换处理器、文档重挂载或插件重新启用会使旧目标失效。收到 `page_expired` 或 `file_page_not_current` 时重新选择文件并核实新状态，不重放写入。
+
+### Web 页面
+
+先登记文件处理器并在页面就绪后订阅。示例见 [FileNotes](../examples/FileNotes/page.html)，类型见 [arcane.d.ts](../JavaScript/arcane.d.ts)。Python、TypeScript、C++ 后台都可以使用这一页面接口。
+
+```js
+const unsubscribe = await arcane.file.onAgentOperation((operation, payload) => {
+  if (operation === "inspect") {
+    return {ok:true, operations:{locate:"{text} 选中第一个匹配项"}};
+  }
+  if (operation !== "locate" || typeof payload?.text !== "string" || !payload.text)
+    return {ok:false,error:"invalid_operation"};
+  const start = area.value.indexOf(payload.text);
+  if (start < 0) return {ok:false,error:"not_found"};
+  area.focus();
+  area.setSelectionRange(start, start + payload.text.length);
+  return {ok:true,start,end:area.selectionEnd};
+});
+```
+
+这里的 `area` 是插件自己持有的文本控件。每个挂载点只登记一个回调，支持返回 Promise，撤回时调用 `await unsubscribe()`。除只读的 `inspect` 和宿主的文件操作外，操作名、参数、回执和示例由插件定义。只接收公开的操作和 JSON 数据，不执行传入的脚本。写操作先校验版本及草稿修订，通过原有 `submitDraft` 或编辑器变更事件提交草稿。保存成功以宿主的提交回执为准。
+
+### 原生页面
+
+- Windows 原生文件查看器实现公开的 `ResourceViewer::Agent(event, reply)`。UI 线程收到 JSON 事件 `{type:"agent",request,operation,payload}`，复制异步工作所需的值，在同一 UI 调度器上用 JSON 字符串回复一次。自带可信 WebView 的原生查看器可使用 `ResourceViewerContext::agentScript` 调用页面定义的 `arcaneFileAction(event, generation)`，核对当前文档代次后返回对象。
+- 鸿蒙原生文件页通过 `NativePageContext::post` 发送 `{"op":"file.document","id":"bind","args":{"op":"agent","enabled":true}}`。从 `NativePage::event` 接收同一事件，回复 `{"op":"file.document","id":"done","args":{"op":"agentResult","request":1,"result":{"ok":true}}}`。将示例中的 1 替换成收到的请求编号。停用时发送 `enabled:false`。
+- 页面关闭、会话变更、手动接管会使对应的操作失效。异步回执只属于原实例。宿主只接受自有挂载点的回复，不允许插件指定其他文件、目标会话或新的写入权限。
+
 ## Python 快速开始
 
-在「设置 → 插件管理 → 从本地安装或更新」选择 `ShotLedger-1.0.0-alpha.1.arcplugin` 或 [示例清单](../examples/ShotLedger/plugin.arcanenexus)，核实来源后确认「安装并启用」。新建自己的插件时，可保留示例的目录结构，更换 ID、名称和业务逻辑。下面是一个可单独放进 `main.py` 的最小入口。
+在「设置 → 插件管理 → 从本地安装或更新」选择 `ShotLedger-1.0.0-alpha.1.arcplugin` 或 [示例清单](../examples/ShotLedger/plugin.arcanenexus)，核实来源后确认「安装并启用」。新建自己的插件时，先用 `arcanenexusdev.py new` 生成独立 ID，保留它并改写名称和业务逻辑。下面是一个可单独放进 `main.py` 的最小入口。
 
 ```python
 import arcane as anx

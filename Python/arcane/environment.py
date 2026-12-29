@@ -68,6 +68,47 @@ def preflight(folder: Path, plugin_id: str):
     if issues:
         if sys.platform == "wasi" or getattr(sys, "_arcane_harmony", False):
             raise PluginError(f"{plugin_id} · Python 依赖未满足 · " + "，".join(issues) +
-                              "。请将兼容的纯 Python 依赖装入插件 vendor 目录，更新后重新启用。")
+                              "。首次安装可关闭「安装后启用」。请在 Python 设置中为插件绑定已安装依赖的环境，再回到插件管理中启用。")
         raise PluginError(f"{plugin_id} · Python 依赖未满足 · " + "，".join(issues) +
                           f"。解释器 {sys.executable}。请安装兼容依赖或为插件选择独立环境。")
+
+
+RESERVED = {"builtin", "private", "default", "system", "ARCANE_PYTHON"}
+
+
+def read_config(root, *, implicit=None):
+    """Read the selected environment and revision. No probes or plugin imports."""
+    import hashlib
+    import os
+    path = root / "Settings/python.json"
+    raw = path.read_bytes() if path.is_file() else b""
+    value = json.loads(raw.decode("utf-8-sig")) if raw else {
+        "default": implicit or ("ARCANE_PYTHON" if os.getenv("ARCANE_PYTHON") else "builtin"),
+        "profiles": {}, "bindings": {}}
+    if not isinstance(value, dict):
+        raise ValueError(f"Python 设置格式无效 · {path}")
+    validate(value)
+    return value, hashlib.sha256(raw).hexdigest()
+
+
+def validate(value):
+    profiles = value.get("profiles")
+    if not isinstance(profiles, dict) or not isinstance(value.get("bindings"), dict):
+        raise ValueError("Python 环境列表或绑定无效")
+    for key, path in profiles.items():
+        if not key.strip() or key in RESERVED or not isinstance(path, str) or not Path(path).is_absolute():
+            raise ValueError(f"请为 {key} 提供独立的环境名称和解释器绝对路径")
+    names = {"builtin", "ARCANE_PYTHON", "system", *profiles}
+    if value.get("default") not in names:
+        raise ValueError("所选默认环境不存在")
+    for plugin, name in value["bindings"].items():
+        if not plugin or name not in names | {"private", "default"}:
+            raise ValueError(f"{plugin} 绑定的环境不存在 · {name}")
+
+
+def selected_name(config, plugin, private, name):
+    """Explicit selection, plugin binding, private environment, then application default."""
+    name = name or config["bindings"].get(plugin) or ("private" if private else "default")
+    if name == "default":
+        name = config["default"]
+    return name

@@ -4,21 +4,31 @@
 
 **[Download the Windows prerelease and SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases) · [Website](https://arcanenexus.cn/en/) · [Examples](examples/README.md) · [Developer guide](docs/StableAPI.md) · [MITNC-1.0](LICENSE)**
 
-**Give your AI agent the tools you use.** ArcaneNexus is a native Windows workbench that you can extend with plugins. Connect an existing C++ library, script or service. A user can select an object and send the agent a comment along with the selection and its revision. Your plugin decides how to locate, read and change that object.
+**Bring your tools into the conversation.** Select a paragraph, a spreadsheet range or a region of an image. Describe a change and review it in the same workspace. Your plugin can connect a C++ library, Python script or team service and tell the agent how to inspect or edit the selection.
+
+**1.0.0-alpha.2 · Windows x64 prerelease** · Ask an agent to open a workbench tab and continue working there.
+
+> Open the same model in two tabs. Keep the first view as it is, rotate the second to the side and soften the light.
+
+The agent can find Graphics Studio and adjust each view by its own ID. Review requests in the floating conversation or take control of a tab. Annotations keep their source tab even when two views show the same file. On the 2D canvas, save a rendered frame as a PNG.
+
+**For plugin authors** · This SDK includes a shared development skill for Windows and HarmonyOS. Give your coding agent the SDK directory, then specify Python, TypeScript or C++ and the target platform. Native pages require the corresponding SDK and toolchain. Rebuild WinUI page plugins from ABI 3 for ABI 6. The base C ABI stays at 1.
 
 **New here?** Describe a tool with `/createplugin`. Below you’ll find a request you can copy, installation steps, seven bundled plugins and 16 ways to extend the workbench. For a visual tour, see **Features** and **Developers** on the [website](https://arcanenexus.cn/en/). The website is available in English and Chinese. Some linked SDK guides are in Chinese.
 
 ## Platforms and downloads
 
-**Windows Alpha 1.0 on GitHub is an optional prerelease for testing.** The earlier Windows submission is under Microsoft Store review. Once the listing goes live, we’ll add a Store link here and on the website.
+**The Windows x64 prerelease is available on GitHub for voluntary testing.** We’ll add a Microsoft Store link when the listing is available.
 
 | Platform | Availability |
 | --- | --- |
-| Windows x64 | [1.0.0-alpha.1 prerelease notes, installer and SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases) |
-| HarmonyOS PC | In development. No download yet. |
-| HarmonyOS tablet | In development. No download yet. |
+| Windows x64 | [1.0.0-alpha.2 release notes, installer and matching SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases) |
+| HarmonyOS PC | Testing on hardware. No public download yet. |
+| HarmonyOS tablet | Testing in the emulator. No public download yet. |
 
-To try the Windows build, download `ArcaneNexus-1.0.0-alpha.1-Windows-x64-Setup.exe` from **Releases** and verify its checksum against `SHA256SUMS` on the same page.
+This release contains the Windows client and its development packages. The base SDK includes cross-platform templates and documentation. The HarmonyOS client and native ArkUI page SDK remain private.
+
+In **Releases**, choose `ArcaneNexus-1.0.0-alpha.2-Windows-x64-Setup.exe`. Check its hash against `SHA256SUMS` on that release page. Use the SDK from the same release.
 
 The standalone installer is unsigned. Windows may show an unknown publisher warning or block it. GitHub’s **Source code** archives contain only the SDK, documentation and examples.
 
@@ -35,7 +45,13 @@ You can use the local workspace offline. The workbench does not include a model 
 
 ## Build a plugin with an agent
 
-In a main project conversation on Windows, type **`/createplugin`**, a space and your request. You can also type `/` and select **Build and install or update a plugin**. Selecting the command fills in a draft. Work starts when you send it.
+These steps use the SDK in this checkout. Check `hostVersion` in [SDKInfo.json](SDKInfo.json) before installing your plugin.
+
+Give an external coding agent the SDK root and ask it to read the [plugin development skill](skills/arcane-plugin-development/SKILL.md) and its [API examples](skills/arcane-plugin-development/references/interfaces.md). The same skill covers both platforms. Pick the target independently of the development computer. Writing and packaging a plugin requires the matching toolchain and SDK. The client is only needed for installation and runtime checks.
+
+> Read `skills/arcane-plugin-development/SKILL.md`. Build a Python tool for both Windows and HarmonyOS that counts frames including both endpoints. Check frames 1001 through 1024, deliver the source and `.arcplugin`, and skip installation.
+
+In a main project conversation on Windows or HarmonyOS, type **`/createplugin`**, a space and your request. You can also type `/` and select **Build and install or update a plugin**. Selecting the command fills in a draft. Work starts when you send it.
 
 **Before you start**, extract the matching base SDK into `SDK/` in a trusted project. Check that you can open [ProjectPulse](examples/ProjectPulse/). Have Python 3.10 or later available, connect a model and enable built-in tools. The command requires **Full access** to tools. Your approval settings still apply.
 
@@ -114,7 +130,7 @@ Expand each group for features and requirements in Windows x64 Alpha 1.0. Model 
 | Asset Preview | Zoom in on an image, select a region and add it to a discussion. Preview Markdown and HTML. Audio and video playback uses Media Engine. |
 | Document Studio | Review and annotate DOCX, XLSX, PPTX, ODT, ODS, ODP and PDF files. Edit supported Office and ODF fields in **Content**. PDFs are read-only and support text and area selection without automatic OCR. |
 | Code editor | Edit and save code with Monaco. Configure a supported local language server with `/installlsp` for completions, diagnostics, definitions and references. |
-| Graphics Studio | Use the **+** menu to open a 2D canvas or a 3D scene. Debug fragment or pixel shaders, capture frames at set times, adjust lighting and inspect GLB and static FBX models. |
+| Graphics Studio | Tune a shader in the 2D canvas, pause playback and choose **Save PNG** to export the rendered frame. Use Model Viewer to inspect GLB and static FBX models and adjust the camera and lighting without changing the source file. |
 | Media Engine | Play audio and video in replies and asset tabs. Extract frames or audio clips, export PNGs or compress video to MP4. Format support depends on the system and installed codecs. |
 | Browser | Choose **View → New web tab** and reference a connected tab with @. Within the access you grant, an agent can read, interact with or capture the page. External Chrome or Edge tabs require an extension. |
 | Conversation Effects | Adjust streamed text animation and backgrounds in **Preferences → Appearance**. Disabling this plugin restores the native conversation view. |
@@ -199,7 +215,7 @@ After you send the message, the agent can call `read_annotation` to inspect the 
 
 ## Native rendering with Graphics Studio
 
-The Windows workbench uses a C++ core and WinUI 3. Graphics Studio owns its renderer and GPU resources in native tabs. An agent can adjust parameters and capture frames under fixed conditions. Both tabs below come from the same plugin.
+Graphics Studio is a bundled example of a native plugin. Its 2D canvas and Model Viewer share a plugin that manages its own renderer and GPU resources. Ask an agent to adjust shader parameters and capture the same instant before and after a change.
 
 | Compare frames under the same conditions | Inspect a model in the project |
 | --- | --- |
@@ -216,11 +232,68 @@ This repository includes plugin development tools, six public headers, nine plug
 Open PowerShell at the repository root. Python 3.10 or later is enough to package this read-only lookup tool.
 
 ```powershell
-python -B Python/dev.py pack examples/ShotLedger build/ShotLedger.arcplugin
+python -B arcanenexusdev.py pack examples/ShotLedger build/ShotLedger.arcplugin
 python -B -m unittest discover -s Tests -p "PythonWorker.py" -k shot_ledger -v
 ```
 
 The second command starts and stops the tool locally and checks its response without contacting a model. After installing and enabling the plugin, ask in a project conversation, “Which team signed for the lighting delivery on SH-017, and what is the receipt number?” The sample ledger should return `青岚组` (Qinglan team) and `LX-7284-QN`. Inspect the tool call to confirm where the answer came from.
+
+### Create a plugin project
+
+Run `python arcanenexusdev.py help` for an overview. Use `python arcanenexusdev.py help new` or `python arcanenexusdev.py help pack` for options and examples. Each command also accepts `-h` and `--help`.
+
+Open PowerShell at the SDK root and run `arcanenexusdev.py` with Python 3.10 or later. Choose a new directory. The display name defaults to the directory name. Set `--name` to override it.
+
+```text
+python arcanenexusdev.py new <new-directory> [--name <display-name>] --language python|ts|cpp --platform windows|harmonyos|both
+```
+
+`new` generates an ID once per project using `plugin.` followed by the 32 lowercase hex digits of a random UUID v4. It writes the ID to the manifest and any entry points that need it. Projects with identical names get separate IDs. Keep the generated files in version control and reuse them across updates, computers and target platforms. `pack` preserves the manifest ID. To publish a distinct plugin based on an example or a fork, create a fresh project with `new` and move the implementation into it.
+
+Both `--language` and `--platform` are required. Choose one value for each. Values are case-insensitive. You can use `--lang` for `--language`, `typescript` for `ts` and `c++` for `cpp`.
+
+```powershell
+python arcanenexusdev.py new build/MyPanel --name "Workspace panel" --language python --platform both
+python arcanenexusdev.py pack build/MyPanel build/MyPanel.arcplugin
+
+python arcanenexusdev.py new HelloTS --language ts --platform both
+tsc -p HelloTS
+python arcanenexusdev.py pack HelloTS build/HelloTS.arcplugin
+
+python arcanenexusdev.py new HelloCpp --language cpp --platform both
+cmake -S HelloCpp -B build/hello -DCMAKE_PREFIX_PATH="$PWD"
+cmake --build build/hello --config Release
+python arcanenexusdev.py pack build/hello/package/Release build/HelloCpp-Windows.arcplugin
+```
+
+- **Python** creates a Web tab and a Help menu command. Package the project root directly.
+- **TypeScript** creates `main.mts`, `tsconfig.json` and the SDK type declarations in `worker.d.mts`. After `tsc` produces `dist/main.mjs`, package the project root containing the manifest.
+- **C++** creates `main.cpp`, `plugin.arcanenexus.in` and `CMakeLists.txt`. The example uses the Windows x64 Visual Studio toolchain and packages `build/hello/package/Release`.
+
+The TypeScript and C++ examples each expose a `hello` greeting tool to the Agent. With `both`, a Python or TypeScript plugin uses one package for both platforms. For C++, build the same project separately for each platform and architecture. CMake generates a single-platform manifest for the actual target. For [HarmonyOS builds](docs/StableAPI.md), use a separate build directory, the Native SDK toolchain and `-DCMAKE_BUILD_TYPE=Release`. Sign the `.so` as required by the device before packaging.
+
+### Package a plugin
+
+The SDK and your language toolchain are sufficient for building and packaging a basic plugin. Use the client for installation, activation, UI checks and conversation tools.
+
+You can organize your source tree freely. Place `plugin.arcanenexus` at the root of the folder you pass to `pack`. Use paths relative to that folder, with `/` between components. Choose your own entry filename. Each manifest declares one entry. Package native binaries separately for each platform and architecture.
+
+| Language | `runtime` | Example `module` | Before packaging |
+| --- | --- | --- | --- |
+| Python | `python` | `main.py` | Prepare the script and any supporting files |
+| TypeScript | `javascript` | `main.mjs` | Compile `.mts` to `.mjs` first. The host also accepts `.js` and `.cjs` |
+| C++ on Windows | `native` or `native-process` | `RenderRoutes.dll` | Build the DLL for the host architecture |
+| C++ on HarmonyOS | `native` or `native-process` | `libRenderRoutes.so` | Build for the target ABI and sign the library as required |
+
+For C++ projects, pass `--runtime native-process` to `new` to run in a separate process. The default is `native`. Both require the device to permit loading the library.
+
+See the [RenderRoutes build instructions](docs/StableAPI.md). The packer creates a new ZIP-format `.arcplugin` and includes the manifest, entry point, declared language resources and supported static files in `Web/`. Add other files individually with `--include`. For example, FileNotes stores its page at the root.
+
+```powershell
+python -B arcanenexusdev.py pack examples/FileNotes build/FileNotes.arcplugin --include page.html
+```
+
+Choose **Install or update from file** in plugin management and select the new package. Signing and host permissions are separate from packaging.
 
 ## Pick an example
 
@@ -243,14 +316,7 @@ Run the following commands in PowerShell from the writable root of the extracted
 2. Go to **Settings → Plugins → Install or update from file**. Select [examples/ProjectPulse/plugin.arcanenexus](examples/ProjectPulse/plugin.arcanenexus), check the source and approve installation.
 3. Open a project and choose **+ → Project overview** on the tab bar. Save a note, close and reopen the tab, or select **Count file types**. The example keeps notes in the current project’s plugin data directory.
 
-To create and package your own plugin, replace `com.example.hello` with a stable ID you control.
-
-```powershell
-python -B Python/dev.py new com.example.hello build/MyPanel
-python -B Python/dev.py pack build/MyPanel build/MyPanel.arcplugin
-```
-
-Install `build/MyPanel.arcplugin` and open it from the new tab menu. After changing the source, rebuild and use **Update from file** in the plugin settings. The entry script imports `arcane as anx`. The page can use `window.arcane` directly. The workbench loads the runtime, so distribute only your plugin code and resources.
+For the Python starter above, install `build/MyPanel.arcplugin` and open it from the new tab menu. After changing the source, rebuild and use **Update from file** in the plugin settings. The entry script imports `arcane as anx`. The page can use `window.arcane` directly. The workbench loads the runtime, so distribute only your plugin code and resources.
 
 Further reading includes [creating and packaging](docs/Python插件快速开发.md), the [Python API](docs/Python插件与SDK.md), the [JavaScript API](docs/JavaScript插件SDK.md), [type definitions](JavaScript/arcane.d.ts), [static assets](docs/Python插件静态资源.md) and [project data paths](docs/Python插件运行时与路径.md).
 
@@ -266,11 +332,11 @@ Open an x64 Developer PowerShell for Visual Studio. Hello uses the base C ABI. T
 
 ```powershell
 $sdk = (Get-Location).Path
-cmake -S examples/Hello -B build/Hello -A x64 "-DCMAKE_PREFIX_PATH=$sdk"
-cmake --build build/Hello --config Release
+cmake -S examples/Hello -B build/HelloMenu -A x64 "-DCMAKE_PREFIX_PATH=$sdk"
+cmake --build build/HelloMenu --config Release
 ```
 
-Install `build/Hello/package/Release/plugin.arcanenexus`, enable it and choose **Help → SDK Hello**. Look for `example.greet` in the host log. Other CMake projects can use `find_package(ArcaneNexusPluginSDK 1.0 CONFIG REQUIRED)` and `ArcaneNexus::PluginSDK`. See the [C and C++ guide](docs/StableAPI.md).
+Install `build/HelloMenu/package/Release/plugin.arcanenexus`, enable it and choose **Help → SDK Hello**. Look for `example.greet` in the host log. Other CMake projects can use `find_package(ArcaneNexusPluginSDK 1.0 CONFIG REQUIRED)` and `ArcaneNexus::PluginSDK`. See the [C and C++ guide](docs/StableAPI.md).
 
 Hello runs inside the workbench. For an independent process, see the [RenderRoutes build options](examples/RenderRoutes/CMakeLists.txt). Only install plugins you trust. When distributing a plugin, put `plugin.arcanenexus` at the archive root and include the applicable license notices. Keep keys, account information and private project data out of the package.
 

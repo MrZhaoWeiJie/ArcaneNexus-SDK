@@ -319,8 +319,22 @@
   let fileKeys = [], fileActions = null, operation;
   const commitListeners = new Set();
   const fileRequest = args => request({op:"command", name:"file.document", args});
+  let agentOperation;
   function fileEvent(event) {
     if (closed || !object(event)) return;
+    if (event.type === "agent") {
+      const handler = agentOperation;
+      Promise.resolve().then(() => {
+        if (closed || !handler || handler !== agentOperation) throw Error("page_expired");
+        return handler(event.operation,event.payload);
+      }).then(result => {
+        if (!object(result) || typeof result.ok !== "boolean") throw Error("invalid_page_response");
+        return JSON.parse(JSON.stringify(result));
+      }).catch(error => ({ok:false,error:String(error.message || error)}))
+        .then(result => { if (!closed) return fileRequest({op:"agentResult",request:event.request,result}); })
+        .catch(error => { if (!closed) console.error(error); });
+      return;
+    }
     if (event.type === "commit") {
       for (const callback of [...commitListeners]) deliver(callback,event);
     } else if (event.type === "operation") {
@@ -352,6 +366,17 @@
       fileActions = next;
       fileKeys = result.bindings;
       return result;
+    },
+    async onAgentOperation(callback) {
+      if (typeof callback !== "function" || agentOperation) throw new TypeError("需要唯一的页面操作处理函数");
+      agentOperation = callback;
+      try { await observeFile(); await fileRequest({op:"agent",enabled:true}); }
+      catch (error) { if (agentOperation === callback) agentOperation = undefined; throw error; }
+      return async () => {
+        if (agentOperation !== callback) return;
+        agentOperation = undefined;
+        if (!closed) await fileRequest({op:"agent",enabled:false});
+      };
     },
     async onOperation(callback) {
       if (typeof callback !== "function" || operation) throw new TypeError("需要唯一的文件操作处理函数");
@@ -531,6 +556,10 @@
     view: Object.freeze({
       info: () => request({op: "init"}),
       setMode, onShortcut, onZoom,
+      async publishMetadata(value) {
+        if (value === undefined) throw new TypeError("Expected JSON metadata");
+        return request({op:"metadata",args:snapshot(value)});
+      },
       async submitSelection(value) {
         if (!object(value) || typeof value.anchor !== "string" || typeof value.excerpt !== "string" ||
             !Object.hasOwn(value, "payload")) throw new TypeError("请选择来源并提供批注内容");

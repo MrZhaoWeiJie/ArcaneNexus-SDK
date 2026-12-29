@@ -18,9 +18,10 @@ declare namespace ArcaneNexus {
 
   interface ViewInfo<T = Json> {
     type: string;
-    instance: string;
+    page_instance_id: string;
+    entry_id: string;
     scope: string;
-    source: string;
+    plugin_id: string;
     owner_session: string;
     generation: number;
     version: number;
@@ -108,6 +109,9 @@ declare namespace ArcaneNexus {
   }
   interface FileReceipt {type:"commit"; ok:boolean; dirty:boolean; version:string; revision:number}
   interface FilePage {
+    /** inspect reports live state and operation help. Use submitDraft for edits. */
+    onAgentOperation(callback:(operation:string, payload:Json) =>
+      {ok:boolean; [name:string]:Json} | Promise<{ok:boolean; [name:string]:Json}>): Promise<() => Promise<void>>;
     info(): Promise<FileInfo>;
     read(encoding?: FileEncoding): Promise<FileInfo & {data:string}>;
     submitDraft(data:string, revision:number, encoding?:FileEncoding): Promise<FileInfo>;
@@ -153,6 +157,8 @@ declare namespace ArcaneNexus {
       /** Handle GUI + / - / 0 and Ctrl-wheel over [data-arcane-content]. */
       readonly onZoom: (callback: Listener<ZoomInput>) => Unsubscribe;
       /** Submit a JSON snapshot using this page's host-owned identity. */
+      /** Replace this live page's Agent-visible JSON. null clears it. */
+      readonly publishMetadata: (value: Json) => Promise<boolean>;
       readonly submitSelection: <T = Json>(value: Selection<T>) => Promise<Json>;
       /** First listener also receives the latest early reveal, once. */
       readonly onReveal: <T = Json>(callback: Listener<Selection<T>>) => Unsubscribe;

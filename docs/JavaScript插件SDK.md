@@ -1,4 +1,4 @@
-# JavaScript 页面与 Windows 独立执行端
+# JavaScript 页面与独立执行端
 
 ## Windows 设置与快捷键
 
@@ -17,17 +17,21 @@ const saved = await arcane.settings.write("showPaths", desired, before.revision)
 
 文件插件只在交给宿主管理的正文控件上加 `data-arcane-file-body`，并通过 `arcane.file.setOperations` 声明能处理的命令。控件原生的六个标准组合在保持默认时照常执行。改键后在 `onOperation` 中实现对应命令。查找框、设置表单、输入法和其他输入区域保持各自的操作。页面模式键先于文件通用命令。同一事件只处理一次。
 
-## 在 Windows 编写 TypeScript 业务插件
+## 编写 TypeScript 业务插件
 
-清单指定 `runtime` 为 `javascript`。`module` 指向编译后的 ES 模块，例如 `main.mjs`。宿主先查包内的 `runtime/node.exe`，再解析用户 PATH 中的 Node.js。找不到可用运行环境时本次启用失败。编译期需要 TypeScript，运行期只需 Node.js 和插件自己的依赖。
+清单指定 `runtime` 为 `javascript`。`module` 指向编译后的 ES 模块，例如 `main.mjs`。Windows 宿主先查包内的 `runtime/node.exe`，再解析用户 PATH 中的 Node.js。找不到可用运行环境时本次启用失败。编译期需要 TypeScript，运行期只需 Node.js 和插件自己的依赖。
+
+鸿蒙 PC 和平板使用独立执行端。清单的 `platforms` 包含 `HarmonyOS`。TypeScript 在开发机编译成 ES 模块，示例见 [RenderRoutesTS](../examples/RenderRoutesTS/)。每次启用通过 AbilityKit 启动随应用提供的 QuickJS-NG，模块只可相对导入包内的 `.mjs` 与 `.js` 文件。可使用 Promise、计时器、任务取消信号及 SDK 对象字节通道。需要第三方库时在构建期打入兼容的纯 JavaScript 依赖。此执行端没有 Node 内置模块、DOM、原生扩展加载或直接文件接口。导入失败会使本次启用失败，更新沿用宿主回滚流程。
+
+同一个 [worker.mjs](../JavaScript/worker.mjs)负责两端的声明、握手、请求、语言、设置、任务和对象回调。鸿蒙的传输适配在 SDK 模块初始化时注入，只为本次激活提供帧收发。插件的 `import.meta` 无此通道。长任务需主动让出事件循环以接收取消，不要在当前线程忙等。
 
 开发包内的 `JavaScript/worker.d.mts` 声明后台契约，`JavaScript/worker.mjs` 完成握手和请求分派。`examples/RenderRoutesTS/main.mts` 是可独立运行的示例。命令、工具、公开对象和页面用 JSON 描述，二进制内容另传。耗时异步操作使用 `ctx.signal` 响应取消，调用 `await ctx.report(...)` 发进度。CPU 密集计算可交给插件的工作线程，避免堵住 Node 事件循环。停用时归还插件自己创建的定时器、连接与后台资源。
 
-页面使用 `arcane.js` 和 `arcane.d.ts`。业务模块无需打开页面或创建浏览器。两种脚本的身份和生存期不同。鸿蒙的独立执行端还未同步。
+页面使用 `arcane.js` 和 `arcane.d.ts`。业务模块无需打开页面或创建浏览器。两种脚本的身份和生存期不同。
 
 ## Python 插件页面的 JavaScript SDK
 
-Windows 与鸿蒙工作台为每个 Python 插件 Web 页面注入只读的 `window.arcane`，页面脚本可直接调用。宿主负责加载 SDK，不需要在插件包里复制 SDK、安装 npm 依赖或启动 HTTP 服务。工作台的普通浏览器标签不提供这套接口。
+Windows 与鸿蒙工作台为每个脚本插件的 Web 页面注入只读的 `window.arcane`，页面脚本可直接调用。宿主负责加载 SDK，不需要在插件包里复制 SDK、安装 npm 依赖或启动 HTTP 服务。工作台的普通浏览器标签不提供这套接口。
 
 在开发包的 `JavaScript/` 下可找到 `arcane.js` 和 `arcane.d.ts`。示例位于 `examples/ProjectPulse`。参见 [Python 插件与 SDK](Python插件与SDK.md) 和 [静态资源](Python插件静态资源.md)。
 
@@ -85,6 +89,7 @@ def greet(context: anx.Context, args: dict):
 | `await arcane.paths.getPluginPath(nameOrId?)` | `plugin.workspace` | 省略参数时返回本插件在当前项目的数据目录。传参时查指定已安装插件的数据目录。全局返回 `null`。 |
 | `await arcane.plugins.list()` | `plugin.workspace` | 已安装插件的 `id`、`name`、`version`、`state`、`runtime`、`author`、`category`、`plugin_path`。 |
 | `await arcane.plugins.exists(nameOrId)` | `plugin.workspace` | 已安装的停用插件也返回 `true`。未安装返回 `false`。 |
+| `await arcane.view.publishMetadata(data)` | 本页 JSON 或 null | 替换当前实例交给 Agent 的状态，null 撤回。宿主决定来源和权限。 |
 | `await arcane.view.info()` | 无 | 本标签页的类型、实例、作用域、来源、所属会话、启用代次、恢复数据版本和数据。 |
 | `await arcane.view.save(data, version)` | 无 | 更新本实例恢复数据。版本为正的 32 位无符号整数，默认 1。宿主保存布局时读取它。 |
 

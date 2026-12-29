@@ -1,65 +1,73 @@
-// ArcaneNexus headless plugin host. Only the private stdout writer emits frames.
-import { pathToFileURL } from "node:url";
-import { once } from "node:events";
-const write = process.stdout.write.bind(process.stdout);
-process.stdout.write = process.stderr.write.bind(process.stderr);
-const decoder = new TextDecoder("utf-8", {fatal:true});
-const parse = bytes => JSON.parse(decoder.decode(bytes), (_, value) => {
+// One worker protocol. Only the host embedding this SDK module can supply
+// a transport on its import.meta. Node keeps its private stdout writer.
+const parse = text => JSON.parse(text, (_, value) => {
   if (typeof value === "number" && Number.isInteger(value) && !Number.isSafeInteger(value))
     throw new RangeError("Use strings for identifiers outside the safe integer range");
   return value;
 });
-const encode = value => Buffer.from(JSON.stringify(value, (_, item) => {
+const encode = value => JSON.stringify(value, (_, item) => {
   if (typeof item === "number" && (!Number.isFinite(item) ||
       (Number.isInteger(item) && !Number.isSafeInteger(item)))) throw new RangeError("Unsafe JSON number");
   return item;
-}));
-let writes = Promise.resolve();
-function send(body, data = new Uint8Array()) {
-  const json = encode(body), bytes = Buffer.from(data);
-  const header = Buffer.from(JSON.stringify({json_bytes:json.length,binary:bytes.length}) + "\n");
-  writes = writes.then(async () => {
-    for (const part of [header,json,bytes]) if (part.length && !write(part)) await once(process.stdout,"drain");
-  });
-  return writes;
-}
-async function* packets() {
-  const chunks = process.stdin[Symbol.asyncIterator]();
-  let bytes = Buffer.alloc(0);
-  async function fill() {
-    if (bytes.length) return true;
-    const next = await chunks.next();
-    if (next.done) return false;
-    bytes = next.value;
-    return true;
+});
+
+async function nodeTransport() {
+  const {pathToFileURL} = await import("node:url");
+  const {once} = await import("node:events");
+  const write = process.stdout.write.bind(process.stdout);
+  process.stdout.write = process.stderr.write.bind(process.stderr);
+  const decoder = new TextDecoder("utf-8", {fatal:true});
+  let writes = Promise.resolve();
+  function send(body, data = new Uint8Array()) {
+    const json = Buffer.from(encode(body)), bytes = Buffer.from(data);
+    const header = Buffer.from(JSON.stringify({json_bytes:json.length,binary:bytes.length}) + "\n");
+    writes = writes.then(async () => {
+      for (const part of [header,json,bytes]) if (part.length && !write(part)) await once(process.stdout,"drain");
+    });
+    return writes;
   }
-  async function take(n) {
-    if (!Number.isSafeInteger(n) || n < 0) throw Error("invalid_frame_size");
-    const result = Buffer.allocUnsafe(n);
-    for (let i = 0; i < n;) {
-      if (!await fill()) throw Error("short_payload");
-      const k = Math.min(n-i, bytes.length);
-      bytes.copy(result,i,0,k);
-      bytes = bytes.subarray(k); i += k;
+  async function* packets() {
+    const chunks = process.stdin[Symbol.asyncIterator]();
+    let bytes = Buffer.alloc(0);
+    async function fill() {
+      if (bytes.length) return true;
+      const next = await chunks.next();
+      if (next.done) return false;
+      bytes = next.value;
+      return true;
     }
-    return result;
-  }
-  while (await fill()) {
-    const pieces = [];
-    for (;;) {
-      const end = bytes.indexOf(10);
-      if (end >= 0) {
-        pieces.push(bytes.subarray(0,end));
-        bytes = bytes.subarray(end+1);
-        break;
+    async function take(n) {
+      if (!Number.isSafeInteger(n) || n < 0) throw Error("invalid_frame_size");
+      const result = Buffer.allocUnsafe(n);
+      for (let i = 0; i < n;) {
+        if (!await fill()) throw Error("short_payload");
+        const k = Math.min(n-i, bytes.length);
+        bytes.copy(result,i,0,k);
+        bytes = bytes.subarray(k); i += k;
       }
-      pieces.push(bytes); bytes = Buffer.alloc(0);
-      if (!await fill()) throw Error("short_header");
+      return result;
     }
-    const h = parse(Buffer.concat(pieces));
-    yield Object.hasOwn(h,"json_bytes") ? [parse(await take(h.json_bytes)),await take(h.binary)] : [h,Buffer.alloc(0)];
+    while (await fill()) {
+      const pieces = [];
+      for (;;) {
+        const end = bytes.indexOf(10);
+        if (end >= 0) {
+          pieces.push(bytes.subarray(0,end));
+          bytes = bytes.subarray(end+1);
+          break;
+        }
+        pieces.push(bytes); bytes = Buffer.alloc(0);
+        if (!await fill()) throw Error("short_header");
+      }
+      const h = parse(decoder.decode(Buffer.concat(pieces)));
+      yield Object.hasOwn(h,"json_bytes") ? [parse(decoder.decode(await take(h.json_bytes))),await take(h.binary)] : [h,Buffer.alloc(0)];
+    }
   }
+  return {send, packets, load:() => import(pathToFileURL(process.argv[2]).href),
+    pid:process.pid, fail:() => {process.exitCode = 1;}, flush:() => writes};
 }
+const {send, packets, load, pid, fail, flush} = Object.hasOwn(import.meta, "arcane")
+  ? import.meta.arcane(parse, encode) : await nodeTransport();
 
 function languageSnapshot({language, locale, supported, strings}) {
   if (typeof language !== "string" || !language || typeof locale !== "string" ||
@@ -98,7 +106,7 @@ async function setting(context,input) {
 }
 async function enable(q) {
   if (plugin || q.protocol !== 1) throw Error("invalid_handshake");
-  plugin = (await import(pathToFileURL(process.argv[2]).href)).default;
+  plugin = (await load(q)).default;
   identity = q.id;
   if (!plugin || plugin.id !== identity) throw Error("plugin_identity_mismatch");
   language = languageSnapshot(q.state);
@@ -106,7 +114,8 @@ async function enable(q) {
   await plugin.onLanguageChanged?.(language);
   const tools = Object.entries(plugin.tools ?? {}).map(([name,t]) =>
     ({name,description:t.description,schema:t.schema,projectOnly:t.projectOnly ?? false,
-      capabilityQuery:t.capabilityQuery ?? false,recommendOnReference:t.recommendOnReference ?? false}));
+      capabilityQuery:t.capabilityQuery ?? false,recommendOnReference:t.recommendOnReference ?? false,
+      ...(t.pageEntries ? {pageEntries:t.pageEntries} : {})}));
   const views = (plugin.views ?? []).map(v => ({queries:[],events:[],projectOnly:false,...v,id:identity+"."+v.id}));
   const commands = Object.entries(plugin.commands ?? {}).map(([key,c]) =>
     ({id:identity+"."+key,label:c.label,slot:c.slot ?? "menu",projectOnly:c.projectOnly ?? false}));
@@ -122,7 +131,7 @@ async function enable(q) {
     })};
   }
   if (plugin.objects) result.objects = plugin.objects;
-  await send({ok:true,id:identity,protocol:1,pid:process.pid,result});
+  await send({ok:true,id:identity,protocol:1,pid,result});
 }
 async function run(q, bytes, item) {
   const {op,rid,channel,method} = q;
@@ -213,8 +222,8 @@ try {
   }
 } catch (e) {
   await send({ok:false,error:reason(e)});
-  process.exitCode = 1;
+  fail();
 } finally {
   if (plugin) await drain();
-  await writes;
+  await flush();
 }

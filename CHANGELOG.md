@@ -6,9 +6,9 @@
 - [工作标签页](docs/AgentTools.md)支持按插件、作用域和入口查询。打开请求接受 `items` 和每项的 `paths` 数组。请按逐项回执中的 `page_instance_id` 操作，文件名与标签标题只用于显示。
 - 插件可以公开当前页的 `metadata`。批注保留来源标签、选区、内容版本和插件定义的 `payload`。工作台可在页面内展示审批和手动接管。
 - 图形工作室的 `scene` 入口显示为「模型预览器」。2D 画布和模型预览器可将当前画面保存为 PNG。
-- 补充鸿蒙 ArkUI 原生 SDK，提供正式版 Native SDK `26.0.1.130` 对应的 ARM64 和 x86_64 链接库。双端原生开发包只公开 Release。鸿蒙客户端继续内部测试。
-- 仓库 main 分支新增 NativeCard 和 ShotCards 工程模板。详见[双端独立编译与打包](docs/NativePages.md)。原始标签和 Windows 发布附件保持不变。
-- 基础 SDK 和两个原生 SDK 共用[插件开发 Skill](skills/arcane-plugin-development/SKILL.md)和[接口示例](skills/arcane-plugin-development/references/interfaces.md)。外部 Agent 可独立创建和打包插件。两个原生包均可创建 WinUI 和 ArkUI 工程，编译时使用目标平台的工具链和库。
+- Windows x64 提供安装版和免安装 ZIP。后者解压到可写目录运行，个人数据沿用原位置。鸿蒙客户端继续内部测试。
+- [统一跨平台 SDK](docs/NativePages.md) 合并了通用接口、WinUI 和 ArkUI 的 Release 链接库、开发 Skill、图形工作室源码与三个示例包。原标签和 Windows 安装程序保持不变。
+- Windows、鸿蒙和外部 Agent 共用[插件开发 Skill](skills/arcane-plugin-development/SKILL.md)和[接口示例](skills/arcane-plugin-development/references/interfaces.md)。在统一 SDK 根目录创建 WinUI 或 ArkUI 工程，分别使用 `Native/Windows` 或 `Native/HarmonyOS` 下的接口和目标工具链。
 - [创建和打包工具](arcanenexusdev.py) 的 `new` 命令改为 `new <新目录> [--name <显示名称>]`，创建时自动生成插件 ID，省略显示名称时采用目录名。`pack` 和升级保留清单中的 ID。必须指定 `--language python|ts|cpp` 和 `--platform windows|harmonyos|both`。取值不区分大小写，也可使用 `--lang`、`typescript` 和 `c++`。Python 模板提供 Web 标签页和帮助菜单，TypeScript 和 C++ 模板提供 Agent 可调用的 `hello` 问候工具。
 - 选择 `both` 时，Python 或 TypeScript 插件可用一个包支持双端。C++ 工程按目标平台和架构分别构建和打包，CMake 自动生成单平台清单。鸿蒙原生库需按设备要求另行签名。
 

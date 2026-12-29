@@ -1,6 +1,6 @@
 # 选择一个示例
 
-这里有 11 个工作台插件示例和 1 个独立 MCP 服务。下列命令都从 [SDK 根目录](../README.md) 的 PowerShell 执行。打包工具保留已有输出，重新打包可换一个文件名。
+仓库有 11 个工作台插件示例和 1 个独立 MCP 服务。完整 SDK 还含 GraphicsStudio、ShotQC 源码和 `examples/Packages/` 中的三个已打包示例。下列命令从 [SDK 根目录](../README.md) 的 PowerShell 执行。打包工具保留已有输出，重新打包时请换一个文件名。
 
 ## 原生示例 · Native examples
 
@@ -9,7 +9,7 @@
 | HarmonyOS · [NativeCard](NativeCard/Card.cpp) | 修改 `Card::Refresh` 的简略显示，或在 `OpenCard` 查看 `.anxcard` 文件读取与批注逻辑。Customize the compact label or inspect the read-only viewer. | `plugin.arcanenexus`、`libNativeCard.so` |
 | Windows · [ShotCards](ShotCards/ShotCards.cpp) | 修改 `CountFrames`，核对包含首尾的帧数。Change the counting rule, keeping the tool description in sync. | `plugin.arcanenexus`、`ShotCards.dll`、`Locales/` |
 
-从[中英文构建与打包指南](../docs/NativePages.md)取得一个目标平台的 Release SDK。按指南用 `new` 生成自己的工程和 ID，保留示例原件。Use the [native quickstart](../docs/NativePages.md) to create a project with its own ID and package it using the target SDK. The HarmonyOS client is still in private testing.
+从[中英文构建与打包指南](../docs/NativePages.md)下载统一 SDK。用 `new` 生成自己的工程和 ID，保留示例原件。Follow the [native quickstart](../docs/NativePages.md) to build both targets from the same SDK. The HarmonyOS client is still in private testing.
 
 ## 从工作台进入
 

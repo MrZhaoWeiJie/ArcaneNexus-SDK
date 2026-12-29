@@ -12,4 +12,4 @@ ArcaneNexus 插件 SDK 的官方仓库是 `github.com/MrZhaoWeiJie/ArcaneNexus-S
 
 项目未授权第三方以官方名义发行修改版、冒用官方签名或宣称获得官方认证。说明来源和兼容关系时，请避免让使用者误以为发布者是 ArcaneNexus。此处是来源与品牌说明，不修改代码许可条款。
 
-核实安装包时，先独立确认仓库所有者和版本标签。若该版本提供 `SHA256SUMS`，在 PowerShell 运行 `Get-FileHash -Algorithm SHA256 -LiteralPath .\文件名`，再与官方发布页的同名文件记录比较。同一转载来源提供的文件和校验值无法独立证明发布者身份。遇到疑似冒充的包，请保留下载地址与摘要，通过[私下渠道](SECURITY.md)报告。
+核实安装包时，先独立确认仓库所有者和版本标签。在 PowerShell 运行 `Get-FileHash -Algorithm SHA256 -LiteralPath .\文件名`，对比官方发布页中同名附件的摘要。同一转载来源提供的文件和校验值无法独立证明发布者身份。遇到疑似冒充的包，请保留下载地址与摘要，通过[私下渠道](SECURITY.md)报告。

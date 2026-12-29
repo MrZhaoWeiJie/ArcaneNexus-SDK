@@ -14,7 +14,7 @@ description: 为 ArcaneNexus 新建、修改、排查和打包 Python、TypeScri
 - 迭代已有插件先读工程清单、构建入口与代码。保留插件 ID、入口 ID 和用户数据，按本次交付更新版本。无须重新执行 `new`。已安装但缺源码时先确定对应工程。
 - 新插件用 Python 3.10+ 运行 `new`，显式选择语言和平台。目录须尚不存在。`--name` 只指定显示名，默认取目录名。SDK 自动生成并写入 ID，复制示例业务时保留新工程的 ID。换机、跨架构、改名和更新共用原工程。同一插件的两套原生界面应复用首个工程 ID，同步清单、入口和关联前缀，避免当成两个独立插件发布。不要把用户名、机器名、路径或内容散列当作身份。
 - 仅有工作台运行环境、缺少创建工具时，可按现有接口手写简单 Python 包。新建时用 Python 表达式 `"plugin." + uuid.uuid4().hex` 生成一次 ID 并写入清单。缺少原生 SDK 或工具链时说明具体缺项，仍可交付已实现的源码。不要猜测原生 ABI。
-- 做原生控件、工作标签或附件查看器时先看 `SDKInfo.json`。从 SDK 仓库的 `docs/NativePages.md` 选择同版 Release ZIP，或直接使用已解压的目标包。WinUI 需要 `windows-native`，ArkUI 需要 `harmony-native`。模板决定生成什么源码，`distribution` 决定当前包能链接哪个平台。只需目标原生包和配套工具链，不要索取工作台源码或客户端。
+- 完整开发包为 `ArcaneNexus-<版本>-SDK.zip`，来自 GitHub 的 `MrZhaoWeiJie/ArcaneNexus-SDK` 对应 Release。解压一次即可。根目录有 `arcanenexusdev.py`、`SDKInfo.json`、`docs/NativePages.md` 和 `Native/`。GitHub 自动生成的 Source code 归档只有仓库源码。缺少 `Native/` 时可开发普通工具，编译原生页面前先获取完整 SDK。
 
 ## 选择实现
 
@@ -41,7 +41,7 @@ python arcanenexusdev.py new ../Card --language cpp --platform harmonyos --templ
 | 标签、菜单、设置、进度和取消 | Python 或 TS 后台加 Web 页面。Python 用 `plugin.view_file`、`@plugin.command`、`@plugin.method` 和 `@plugin.task`。页面调用宿主注入的 `arcane.invoke` 或 `arcane.startTask`。 |
 | 文件、编辑、批注、回跳 | 参考 `examples/FileNotes` 与 `JavaScript/arcane.d.ts`。声明 `fileHandlers`，通过当前页面的文件通道读写，用 `arcane.view.submitSelection` 交付选区和 `onReveal` 定位。 |
 | 原生工具、对象和服务 | 使用 `include/ArcanePlugin.h` 与相应的 `Arcane*.h`。普通 C++ 默认进程内，独立执行端可选 `--runtime native-process`。 |
-| 平台原生控件或绘制表面 | 两个原生 SDK 都能生成 WinUI 和 ArkUI 工程，编译时使用目标平台 SDK 的头文件、库和 `README.md`。基础包支持双端脚本、Web 和 C 接口。原生控件仅在宿主进程使用。 |
+| 平台原生控件或绘制表面 | 统一 SDK 的 `Native/Windows/` 提供 WinUI 接口，`Native/HarmonyOS/` 提供 ArkUI 接口。按目标目录内的 `SDKInfo.json` 选工具链，控件仅在宿主进程使用。 |
 
 先移除模板中无关的示例贡献，补齐名称、作者、说明、用法和版本。只开放所需能力。在启用时登记，撤回时停止新调用、取消或结算在途工作并释放资源。页面、Agent 工具和普通后台方法分别声明。服务依赖、文件版本和会话身份沿用宿主契约。
 

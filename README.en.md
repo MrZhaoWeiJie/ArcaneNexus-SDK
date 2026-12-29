@@ -22,7 +22,7 @@ ArcaneNexus assigns each tab a unique `page_instance_id`. Use it to target a vie
 | --- | --- |
 | An agent tool backed by an existing function | Compare [the same lookup in Python, TypeScript and C++](examples/README.md) |
 | A page where users can select something and ask the agent to act | See [ProjectPulse](examples/ProjectPulse/Web/main.js) for page state and [FileNotes](examples/FileNotes/page.html) for selections, navigation and agent actions |
-| A native C++ interface | Follow the [native quickstart](docs/NativePages.md) to build [NativeCard](examples/NativeCard/Card.cpp) for HarmonyOS or [ShotCards](examples/ShotCards/ShotCards.cpp) for Windows. For a full Windows rendering example, see the GraphicsStudio source package |
+| A native C++ interface | Follow the [native quickstart](docs/NativePages.md) to build [NativeCard](examples/NativeCard/Card.cpp) for HarmonyOS or [ShotCards](examples/ShotCards/ShotCards.cpp) for Windows. The SDK includes the GraphicsStudio source for Windows |
 
 In-process C++ plugins can call host functions directly. Worker plugins and web pages use communication channels provided by the SDK. You can connect a tool without starting a local server, and keep any protocols your external software already uses.
 
@@ -36,22 +36,23 @@ When upgrading from alpha.1, rebuild WinUI page plugins that use ABI 3. The base
 
 **The Windows x64 prerelease is available on GitHub for voluntary testing.** We’ll add a Microsoft Store link when the listing is available.
 
-| Platform | Availability |
+| Download | Use it for |
 | --- | --- |
-| Windows x64 | [Prerelease client](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases) · [WinUI native SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.2/ArcaneNexus-WindowsNativeSDK-1.0.0-alpha.2-x64.zip) |
-| HarmonyOS PC and tablet | [ArkUI native SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.2/ArcaneNexus-HarmonyNativeSDK-1.0.0-alpha.2-Release.zip) · [SHA-256](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.2/ArcaneNexus-HarmonyNativeSDK-1.0.0-alpha.2-Release.zip.sha256) · Client in private testing |
+| [Windows x64 installer](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.2/ArcaneNexus-1.0.0-alpha.2-Windows-x64-Setup.exe) | Standard installation, shortcuts and in-place upgrades |
+| [Windows x64 portable ZIP](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.2/ArcaneNexus-1.0.0-alpha.2-Windows-x64-Portable.zip) | Extract to a new writable folder and run `ArcaneNexus.exe` |
+| [Cross-platform plugin SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.2/ArcaneNexus-1.0.0-alpha.2-SDK.zip) | One package for Windows and HarmonyOS with Release libraries, examples, an agent skill and the packer |
 
-**Building a plugin?** This repository covers Python, TypeScript, web pages and the C plugin interface. For native pages, download one Release SDK for your target. Each archive includes the project generator, examples, link libraries, agent skill and packer. With the target toolchain you can produce an `.arcplugin` file without installing the app. Running the plugin needs a matching client and, on HarmonyOS, the required signatures and device permissions.
+**Running ArcaneNexus?** Choose either Windows download. To update the portable edition, exit the app and extract the new ZIP to a fresh folder. Settings, credentials and conversation history stay in user and project locations when you move the program folder. The HarmonyOS client remains in private testing.
 
-The main branch can scaffold both native templates. The original alpha.2 tag and base ZIP retain their initial contents. If `help new` lacks `--template`, use a native SDK from the table above.
+**Writing a plugin?** Extract the unified SDK to `SDK/` and run `python arcanenexusdev.py help new` at its root. Link WinUI against `Native/Windows/` and ArkUI against `Native/HarmonyOS/`. Scripts, web views and C plugins use the root SDK. Running native pages requires a matching client and device permissions.
 
-In **Releases**, choose `ArcaneNexus-1.0.0-alpha.2-Windows-x64-Setup.exe`. Check its hash against `SHA256SUMS` on that release page. Use the SDK from the same release.
+Compare `Get-FileHash -Algorithm SHA256 -LiteralPath .\filename` with the digest beside that file on GitHub. The SDK includes a per-file `MANIFEST.sha256`.
 
-The standalone installer is unsigned. Windows may show an unknown publisher warning or block it. GitHub’s **Source code** archives contain only the SDK, documentation and examples.
+The Windows installer is unsigned. Windows may warn about the publisher or block it. GitHub’s automatic Source code archives contain the tagged repository. Download the full SDK above to build native plugins.
 
 **Updating the workbench**　Starting with `1.0.0-alpha.1`, standalone installations check daily. Choose **Help → Check for updates** to check manually or turn off automatic checks. Download the indicated GitHub release, save your work, quit ArcaneNexus and disconnect the browser extension. Run the new installer without uninstalling first. If you have `1.0.0-alpha`, download the first update manually. Microsoft Store installations update through the Store.
 
-Both native page interfaces use ABI 6. Match the toolchain, runtime and interface fingerprint in the target archive's `SDKInfo.json`. The HarmonyOS archive uses the stable Native SDK `26.0.1.130` and includes link libraries for `arm64-v8a` and `x86_64`.
+Both page interfaces use ABI 6. Each platform has its own `SDKInfo.json` with toolchain, runtime and interface details. HarmonyOS uses stable Native SDK `26.0.1.130` with link libraries for `arm64-v8a` and `x86_64`.
 
 ## Connect a model
 
@@ -68,13 +69,13 @@ Give an external coding agent the SDK root and ask it to read the [plugin develo
 
 > Read `skills/arcane-plugin-development/SKILL.md`. Build a Python tool for both Windows and HarmonyOS that counts frames including both endpoints. Check frames 1001 through 1024, deliver the source and `.arcplugin`, and skip installation.
 
-With the extracted HarmonyOS SDK, try this request.
+With the unified SDK, try this HarmonyOS request.
 
 > Build a native HarmonyOS tab that shows the current workspace and lets me switch to a compact view. Use NativeCard as a starting point. Deliver the project and an ARM64 .arcplugin. Skip installation.
 
 In a main project conversation on Windows or HarmonyOS, type **`/createplugin`**, a space and your request. You can also type `/` and select **Build and install or update a plugin**. Selecting the command fills in a draft. Work starts when you send it.
 
-**Before you start**, extract the matching base SDK into `SDK/` in a trusted project. Check that you can open [ProjectPulse](examples/ProjectPulse/). Have Python 3.10 or later available, connect a model and enable built-in tools. The command requires **Full access** to tools. Your approval settings still apply.
+**Before you start**, extract the unified SDK into `SDK/` in a trusted project. Check that you can open [ProjectPulse](examples/ProjectPulse/). Have Python 3.10 or later available, connect a model and enable built-in tools. The command requires **Full access** to tools. Your approval settings still apply.
 
 By default, the agent requests installation or an update after testing. Check the source and permissions before approving. New plugins are enabled automatically. The example below pauses for a code review. Omit the last sentence to continue directly to the installation request.
 
@@ -208,7 +209,7 @@ The registered page and the navigation command use the same page ID, `overview`.
 
 - Use Python or TypeScript for background tools, web panels and tasks. For a C or C++ library, see [Hello](examples/Hello/) and [RenderRoutes](examples/RenderRoutes/). The [examples directory](examples/README.md) compares three implementations of the same tool.
 - A `composer` button, an agent tool and a command that fills a draft such as `/shotqc` are separate entry points. Custom slash commands cannot replace built-in commands, send messages automatically or grant extra permissions. Configure the inspection service before using ShotQC.
-- The Windows native SDK includes ShotCards and ShotQC. GraphicsStudio source for Windows is available separately. NativeCard for HarmonyOS demonstrates a workspace tab, annotations and a read-only file viewer.
+- In the SDK, `examples/` includes ShotCards, ShotQC and GraphicsStudio for Windows and NativeCard for HarmonyOS. Three sample packages are available in `examples/Packages/`.
 - Users configure model connections in Settings. Connect other systems through tools, objects or MCP servers. The public SDK currently has no dedicated registration API for a new model protocol or messaging platform.
 
 ## Annotations that identify exactly what you mean
@@ -242,7 +243,7 @@ Graphics Studio is a bundled example of a native plugin. Its 2D canvas and Model
 | --- | --- |
 | ![A glowing ring on the Vulkan canvas](docs/screenshots/desktop-shader-en.png) | ![A GLB model in a project tab](docs/screenshots/desktop-model-en.png) |
 
-**Building the GraphicsStudio example** — The published GraphicsStudio source package targets Windows. Extract it and the Windows native SDK into separate directories, then follow its README to set up rendering dependencies and run `Build.ps1`. To use your own renderer, start with the [native templates](docs/NativePages.md).
+**Build GraphicsStudio** from `examples/GraphicsStudio/` in the unified SDK. Follow its README to set up Windows rendering dependencies and run `Build.ps1`. For your own renderer, start with the [native templates](docs/NativePages.md).
 
 ## What’s in the SDK?
 
@@ -379,6 +380,6 @@ Use [GitHub Discussions](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/discuss
 
 Original material in this repository uses [MIT + NO CLAUDE 1.0](LICENSE) (`LicenseRef-MITNC-1.0`), a source-available license with exclusions. Section 2 describes the exclusions covering Anthropic, related parties and systems, and the conditions for independent users. The desktop application is distributed separately and is outside the scope of this license.
 
-Third-party materials such as CMake configuration templates retain their own licenses. See the [third-party notices](THIRD-PARTY-NOTICES.txt). When distributing a plugin, include licenses and any required source code for the dependencies you ship. The corresponding ThirdParty ZIP for the Windows installer contains its third-party notices and source.
+See [third-party notices](THIRD-PARTY-NOTICES.txt) for CMake and other components. Both Windows editions include licenses and corresponding source materials. Open `Notices/index.en.html` offline or use Help → About ArcaneNexus.
 
 See the [publisher and branding notes](BRANDING.md), [changelog](CHANGELOG.md) and [contribution guide](CONTRIBUTING.md). For sensitive reports or suspected impersonation, follow the [security instructions](SECURITY.md) to contact the maintainer privately.

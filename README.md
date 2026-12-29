@@ -22,7 +22,7 @@
 | --- | --- |
 | 把已有函数交给 Agent | 用 Python、TypeScript 或 C++ 声明参数和工具回调。参考[同一项查询的三种实现](examples/README.md) |
 | 让用户在页面上选择，再交给 Agent | 看 [ProjectPulse](examples/ProjectPulse/Web/main.js) 如何发布页面状态，再看 [FileNotes](examples/FileNotes/page.html) 如何提交选区、回跳和响应页面操作 |
-| 用 C++ 接入原生界面 | 按[原生插件快速开始](docs/NativePages.md)构建鸿蒙 [NativeCard](examples/NativeCard/Card.cpp) 或 Windows [ShotCards](examples/ShotCards/ShotCards.cpp)。需要完整的 Windows 渲染示例时再取 GraphicsStudio 源码 |
+| 用 C++ 接入原生界面 | 按[原生插件快速开始](docs/NativePages.md)构建鸿蒙 [NativeCard](examples/NativeCard/Card.cpp) 或 Windows [ShotCards](examples/ShotCards/ShotCards.cpp)。统一 SDK 还包含 GraphicsStudio 的 Windows 渲染示例源码 |
 
 进程内 C++ 插件可以通过函数调用与宿主交互。独立进程插件和 Web 页面使用 SDK 提供的通信通道。只为接入 Agent，无需另起本地服务。连接外部软件时，仍可沿用它已有的接口。
 
@@ -36,22 +36,23 @@
 
 **GitHub 上的 Windows x64 预发布版供自愿测试。** 商店版开放后，我们会补上 Microsoft Store 下载链接。
 
-| 平台 | 当前状态 |
+| 选择下载 | 用途 |
 | --- | --- |
-| Windows x64 | [预发布客户端](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases) · [WinUI 原生 SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.2/ArcaneNexus-WindowsNativeSDK-1.0.0-alpha.2-x64.zip) |
-| 鸿蒙 PC 与平板 | [ArkUI 原生 SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.2/ArcaneNexus-HarmonyNativeSDK-1.0.0-alpha.2-Release.zip) · [SHA-256](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.2/ArcaneNexus-HarmonyNativeSDK-1.0.0-alpha.2-Release.zip.sha256) · 客户端暂未开放下载 |
+| [Windows x64 安装版](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.2/ArcaneNexus-1.0.0-alpha.2-Windows-x64-Setup.exe) | 常规安装、创建快捷方式和原位升级 |
+| [Windows x64 免安装 ZIP](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.2/ArcaneNexus-1.0.0-alpha.2-Windows-x64-Portable.zip) | 解压到新的可写文件夹后运行 `ArcaneNexus.exe`，数据仍保存在用户和项目目录 |
+| [跨平台插件 SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.2/ArcaneNexus-1.0.0-alpha.2-SDK.zip) | Windows 和鸿蒙共用一个开发包，含两端 Release 接口、示例、Skill 和打包工具 |
 
-**只开发插件时**，Python、TypeScript、Web 页面及普通 C 接口可直接使用本仓库。开发原生页面只需下载目标平台的一个 Release SDK，配好工具链即可从新建工程做到生成 `.arcplugin`。两个包各自带有创建工具、示例、链接库和 Skill。运行插件需要匹配的客户端，鸿蒙设备还需满足签名与加载条件。
+**只需要运行工作台时**，在上表前两项中任选一个。升级免安装版请先退出工作台，把新版解压到新的文件夹。免安装版不会把个人设置、凭据和历史会话随程序目录迁移。鸿蒙客户端仍在内部测试。
 
-仓库 main 分支可直接生成两端原生工程。alpha.2 原标签和原始基础 ZIP 保持发布时的内容。若 `help new` 里没有 `--template`，请使用上表中的原生 SDK。
+**开发插件时**，把统一 SDK 解压到 `SDK/`。在根目录运行 `python arcanenexusdev.py help new`。WinUI 链接 `Native/Windows/`，ArkUI 链接 `Native/HarmonyOS/`。脚本、Web 页面和普通 C 接口继续使用根目录。运行原生页面需要对应的客户端和设备权限。
 
-在 **Releases** 中选择 `ArcaneNexus-1.0.0-alpha.2-Windows-x64-Setup.exe`，用同页的 `SHA256SUMS` 核对文件。开发插件时选用同一发布页的 SDK。
+可用 `Get-FileHash -Algorithm SHA256 -LiteralPath .\文件名` 和 GitHub 发布页上同名文件的摘要核对下载。SDK 内含逐文件校验清单 `MANIFEST.sha256`。
 
-独立安装程序尚未进行代码签名，Windows 可能提示未知发布者或阻止运行。GitHub 自动生成的 Source code 压缩包只含 SDK、文档和示例。
+Windows 安装程序尚未进行代码签名，系统可能提示未知发布者或阻止运行。GitHub 自动生成的 Source code 只包含标签对应的仓库源码，开发原生插件请下载上表中的完整 SDK。
 
 **更新工作台**　从 `1.0.0-alpha.1` 开始，独立安装版每天自动检查一次，也可在「帮助 → 检查更新」手动查询或关闭自动检查。找到新版后，前往 GitHub 下载对应版本，保存工作、退出玄枢并断开浏览器连接，直接运行新版安装程序。无需先卸载。`1.0.0-alpha` 用户第一次升级需手动下载。Microsoft Store 安装版通过商店更新。
 
-两个平台的原生页面 ABI 均为 6。编译时核对目标包内 `SDKInfo.json` 的工具链、运行库和接口指纹。鸿蒙包配套正式版 Native SDK `26.0.1.130`，含 `arm64-v8a` 和 `x86_64` 两套链接库。
+两端的原生页面 ABI 均为 6。各平台的 `SDKInfo.json` 记录工具链、运行库和接口指纹。鸿蒙使用正式版 Native SDK `26.0.1.130`，包含 `arm64-v8a` 和 `x86_64` 链接库。
 
 ## 连接模型
 
@@ -70,13 +71,13 @@
 
 > 请先读 `skills/arcane-plugin-development/SKILL.md`。用 Python 开发一个可在 Windows 和鸿蒙使用的工具插件，按首尾帧号计算总帧数。交付工程和 `.arcplugin`，检查 1001 到 1024 帧的结果，先不安装。
 
-如果你已解压鸿蒙原生 SDK，也可以直接交给 Agent 这样一个任务。
+解压统一 SDK 后，也可以把下面的鸿蒙开发任务交给 Agent。
 
 > 帮我做一个鸿蒙原生工作标签，显示当前工作区，允许用户切换简略视图。参考 SDK 里的 NativeCard，给我工程和 ARM64 的 .arcplugin，先不安装。
 
 在 Windows 或鸿蒙工作台的项目主会话里，输入 **`/createplugin`**，空一格后写需求。也可以先输入 `/`，选择「开发并安装或更新插件」。选中命令只会填入草稿，发送后才开始。
 
-**准备工作**　把同版基础 SDK 解压到可信项目中的 `SDK/`，确认能打开 [ProjectPulse](examples/ProjectPulse/) 示例。准备 Python 3.10 或更新版本，连接可用模型，启用内置工具。该命令需要「完全访问」工具权限，具体操作仍按审批设置执行。
+**准备工作**　把统一 SDK 解压到可信项目中的 `SDK/`，确认能打开 [ProjectPulse](examples/ProjectPulse/) 示例。准备 Python 3.10 或更新版本，连接可用模型，启用内置工具。该命令需要「完全访问」工具权限，具体操作仍按审批设置执行。
 
 默认情况下，Agent 在验证通过后会发起安装或更新请求。确认来源和权限后，新插件会自动启用。下面的例子特意要求先不安装，方便你检查代码。想一步完成，可以去掉最后的「先不安装」。
 
@@ -208,7 +209,7 @@ def show(context, args):
 
 - 用 Python 或 TypeScript 做后台工具、Web 面板和任务。需要 C/C++ 动态库时，先看 [Hello](examples/Hello/) 和 [RenderRoutes](examples/RenderRoutes/)。同类工具的三种实现见[示例目录](examples/README.md)。
 - 输入区的 `composer` 按钮、Agent 能调用的工具、会展开成草稿的 `/shotqc` 是三个独立入口。自定义斜杠命令不能覆盖内置命令，也不会自动发送或授予额外权限。ShotQC 需要先配置配套的质检服务。
-- ShotCards 和 ShotQC 使用 Windows 原生包，GraphicsStudio 的 Windows 源码另附。鸿蒙的 NativeCard 同时展示工作标签、选区批注和只读文件页。
+- 统一 SDK 的 `examples/` 提供 Windows 的 ShotCards、ShotQC 和 GraphicsStudio 示例，以及鸿蒙的 NativeCard 工作标签和只读文件页。`examples/Packages/` 提供三个可安装的示例包。
 - 用户在设置中管理模型连接。第三方业务系统可以通过工具、对象或 MCP 服务接入。当前公开 SDK 没有专门登记新模型协议或即时通讯平台的入口。
 
 ## 统一批注协议 · 让 Agent 知道你指的是哪里
@@ -242,7 +243,7 @@ if (a !== b) {
 | --- | --- |
 | ![Vulkan 画布中的星环](docs/screenshots/desktop-shader.webp) | ![资源浏览器中的 GLB 模型](docs/screenshots/desktop-model.webp) |
 
-**编译图形工作室示例**　当前发布的 GraphicsStudio 源码包面向 Windows。分别解压 Windows 原生 SDK 和 GraphicsStudio 源码，按示例 README 准备渲染依赖并运行 `Build.ps1`。自己的原生插件可以直接从[两个轻量模板](docs/NativePages.md)起步，自行选择图形库。
+**编译图形工作室示例**　进入统一 SDK 的 `examples/GraphicsStudio/`，按该目录的 README 准备 Windows 渲染依赖并运行 `Build.ps1`。自己的原生插件可从[两个轻量模板](docs/NativePages.md)起步。
 
 ## 开发包内容
 
@@ -381,6 +382,6 @@ ctest --test-dir build/Host -C Release --output-on-failure
 
 本仓库自有内容使用 [MIT + NO CLAUDE 1.0](LICENSE)（`LicenseRef-MITNC-1.0`）。这是一份有排除条款的源码可用许可。第 2 节说明 Anthropic、相关主体及系统的排除范围，以及独立使用者的适用条件。桌面应用另行分发，未在此授权。
 
-CMake 配置模板等第三方材料保留各自的许可，详见[第三方声明](THIRD-PARTY-NOTICES.txt)。发布插件时，请按实际随包的依赖提供许可和所需源码。Windows 安装包对应的第三方声明和源码可在同一版本的 ThirdParty ZIP 中查阅。
+CMake 等第三方材料保留各自许可，见[第三方声明](THIRD-PARTY-NOTICES.txt)。Windows 安装版和免安装版均附有 `Notices/index.html`，可离线查阅组件许可和对应源码。也可在「帮助 → 关于 ArcaneNexus」中打开。
 
 请阅读[发布者与品牌说明](BRANDING.md)、[版本记录](CHANGELOG.md)和[贡献指南](CONTRIBUTING.md)。涉及敏感信息或疑似冒名发布时请按[安全说明](SECURITY.md)私下联系。

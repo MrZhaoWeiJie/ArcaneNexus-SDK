@@ -1,6 +1,6 @@
 # C 与 C++ 插件开发指南
 
-基础 SDK 提供版本化 C 接口和可选的 C++ 包装器。它适合添加帮助菜单命令、提供进程内服务、调用可用的媒体服务。需要带界面的标签页时，可使用 [Python 与 Web](Python插件与SDK.md)。平台原生页面需要对应的原生 SDK。开发机可以与目标系统不同，具体命令见[插件开发 Skill](../skills/arcane-plugin-development/SKILL.md)。
+基础 SDK 提供版本化 C 接口和可选的 C++ 包装器。它适合添加帮助菜单命令、提供进程内服务、调用可用的媒体服务。需要带界面的标签页时，可使用 [Python 与 Web](Python插件与SDK.md)。编译原生页面请用[统一 SDK](NativePages.md)中目标平台的接口和导入库。开发机可以与目标系统不同，具体命令见[插件开发 Skill](../skills/arcane-plugin-development/SKILL.md)。
 
 ## 从 Hello 开始
 
@@ -43,9 +43,9 @@ python arcanenexusdev.py pack build/greeting-oh/package/Release build/Greeting-H
 
 ## Windows 与鸿蒙的原生页面
 
-从[原生插件快速开始](NativePages.md)选择目标平台的独立 Release 包。Windows 的 `--template winui` 生成 [ShotCards](../examples/ShotCards/ShotCards.cpp)，用 MSBuild 构建 x64 DLL。鸿蒙的 `--template arkui` 生成 [NativeCard](../examples/NativeCard/Card.cpp)，用正式版 Native SDK `26.0.1.130` 分别生成 `arm64-v8a` 或 `x86_64` 的 SO。每个开发包已包含创建及打包工具。
+从[原生插件快速开始](NativePages.md)下载统一 SDK。Windows 的 `--template winui` 生成 [ShotCards](../examples/ShotCards/ShotCards.cpp)，用 MSBuild 构建 x64 DLL，`ArcaneSdkDir` 指向 `Native/Windows/`。鸿蒙的 `--template arkui` 生成 [NativeCard](../examples/NativeCard/Card.cpp)，用正式版 Native SDK `26.0.1.130` 分别生成 ARM64 或 x86_64 的 SO。
 
-鸿蒙页面插件通过 `find_package(ArcaneNexusHarmonySDK CONFIG REQUIRED)` 引用原生 SDK。把 `ArcaneNexusHarmonySDK_DIR` 指向解压目录，使用 `c++_shared`。上方普通 C 插件命令采用的静态运行库不能用于 ArkUI 页面。`libarcaneworkbench.so` 只用于链接。只打包插件的清单、模块和声明的资源。
+鸿蒙页面插件通过 `find_package(ArcaneNexusHarmonySDK CONFIG REQUIRED)` 引用原生 SDK。把 `ArcaneNexusHarmonySDK_DIR` 指向 `Native/HarmonyOS/`，使用 `c++_shared`。上方普通 C 插件命令采用的静态运行库不能用于 ArkUI 页面。`libarcaneworkbench.so` 只用于链接。只打包插件的清单、模块和声明的资源。
 
 随包插件与外部插件共用 `ArcanePluginEntry`。六个工作台插件查询 `arcane.arkui/6` 页面接口，媒体引擎只使用服务接口。只使用基础 C 接口的工具、服务和 Web 页面可继续使用本基础 SDK。启用原生页面时会核对工具链、运行库、构建配置和页面接口。外部动态库还须满足设备的签名和加载权限。
 

@@ -86,7 +86,7 @@ class PluginDev(unittest.TestCase):
         for filename in ("main.cpp", "CMakeLists.txt"):
             self.assertIn(manifest["id"], (self.source / filename).read_text(encoding="utf-8"))
 
-    @unittest.skipUnless((SDK / "Examples/NativeCard").is_dir(), "需要鸿蒙原生页面示例")
+    @unittest.skipUnless((SDK / "examples/NativeCard").is_dir(), "需要鸿蒙原生页面示例")
     def test_new_arkui(self):
         options = ("--template", "arkui", "--language", "cpp", "--platform", "harmonyos")
         self.cli("new", self.source, *options, "--runtime", "native-process", ok=False)
@@ -96,7 +96,7 @@ class PluginDev(unittest.TestCase):
         self.assertEqual((manifest["name"], manifest["author"]), (self.source.name, ""))
         self.assertIn("ARCANE_PACKAGE_ID", (self.source / "Card.cpp").read_text(encoding="utf-8"))
 
-    @unittest.skipUnless((SDK / "Examples/ShotCards").is_dir(), "需要 Windows 原生示例")
+    @unittest.skipUnless((SDK / "examples/ShotCards").is_dir(), "需要 Windows 原生示例")
     def test_new_winui(self):
         self.cli("new", self.source, "--template", "winui", "--language", "cpp", "--platform", "windows")
         manifest = json.loads((self.source / "plugin.arcanenexus").read_bytes())

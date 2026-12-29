@@ -150,7 +150,14 @@ try {
 
 ## 跨平台开发与原生交付
 
-开发机只决定哪些步骤能在本机运行。普通 C++ 的业务源码可共用。生成原生页面工程时选 `--language cpp` 和单一目标，目标 SDK 提供实际的头文件与链接库。两种原生 SDK 都附带两个平台的工程模板源码。只拿到基础包时，可先完成公共逻辑、Web 入口或 C 接口，平台控件部分要取得对应原生 SDK。
+普通 C++ 的业务源码可共用。原生控件工程选 `--language cpp` 和单一目标。仓库 main 和两个原生包均提供双端模板源码。原标签中的基础 ZIP 只带普通模板。运行 `help new` 查看当前目录的模板。可直接用一个匹配的原生包从创建走到打包，不用混合解压。下载与完整命令见 SDK 仓库 `docs/NativePages.md`。
+
+| 目标 | 在 `SDKInfo.json` 核对 | 链接入口 |
+| --- | --- | --- |
+| WinUI | `distribution=windows-native`、`configuration=Release`、x64、`/MD`、`iteratorDebugLevel=0` | `ArcaneSdkDir` 指向含 `ArcaneWorkbenchSDK.props` 的目录 |
+| ArkUI | `distribution=harmony-native`、`configuration=Release`、`nativeSdk=26.0.1.130`、`c++_shared` | `ArcaneNexusHarmonySDK_DIR` 指向含 `ArcaneNexusHarmonySDKConfig.cmake` 的目录 |
+
+页面 ABI 6 之外还要核对目标工具链。收到编译器或运行库不匹配提示时检查实际 SDK 目录，尤其是 `DEVECO_HOME` 是否仍指向 Beta。两端的导入库只供链接，`pack` 的输入是本次生成的插件目录。
 
 **Windows 目标**　在配套的 Visual Studio 开发者 PowerShell 中使用匹配的 MSVC 和 Windows SDK。普通 C++ 的双平台工程可用下列命令生成 Windows 包。
 
@@ -160,11 +167,12 @@ cmake --build ../out/tools-win --config Release
 python arcanenexusdev.py pack ../out/tools-win/package/Release ../out/Tools-Windows.arcplugin
 ```
 
-WinUI 模板见 `examples/ShotCards`，从 `ShotCards.cpp` 的 `Initialize` 和 `Bind` 入手。定义、适配器、命令前缀和清单身份要一致。原生页面按当前代次登记并撤回。使用目标 SDK 的 `docs/PluginGuide.md`，按其说明接入文件、选区、菜单及界面线程。工程可以在另一台电脑生成，构建时把 `ArcaneSdkDir` 指向 Windows 原生 SDK 根目录，保留末尾反斜杠。
+WinUI 模板见 `examples/ShotCards`，从 `ShotCards.cpp` 的 `Initialize` 和 `Bind` 入手。定义、适配器、命令前缀和清单身份要一致。原生页面按当前代次登记并撤回。使用目标 SDK 的 `docs/PluginGuide.md`，按其说明接入文件、选区、菜单及界面线程。工程可以在另一台电脑生成，构建时把 `ArcaneSdkDir` 指向 Windows 原生 SDK 根目录，保留末尾路径分隔符。
 
 ```powershell
 $info = Get-Content ./SDKInfo.json -Raw | ConvertFrom-Json
-MSBuild.exe ../Cards/ShotCards.vcxproj /restore /p:Platform=x64 /p:Configuration=Release "/p:VCToolsVersion=$($info.vcToolsVersion)" "/p:ArcaneSdkDir=$PWD\"
+MSBuild.exe ../Cards/ShotCards.vcxproj /restore /p:Platform=x64 /p:Configuration=Release "/p:VCToolsVersion=$($info.vcToolsVersion)" "/p:ArcaneSdkDir=$PWD/"
+if ($LASTEXITCODE) { throw 'ShotCards build failed' }
 python arcanenexusdev.py pack ../Cards/x64/Release/package ../out/Cards-Windows.arcplugin
 ```
 
@@ -172,7 +180,9 @@ Windows 原生控件在界面线程上创建、更新和撤销。准备阶段声
 
 **HarmonyOS 目标**　普通 C++ 使用 DevEco Native SDK 的目标工具链和 `CMAKE_PREFIX_PATH`。如果目标要求对库签名，在编译后、打包前签名。ArkUI 模板见 `examples/NativeCard`，从 `CardModule` 和 `OpenCard` 入手。用 `RegisterViews` 登记类型，页面工厂创建独立节点，所有者负责在 UI 线程释放。首次收到 `state` 后用 `post` 提交请求，以同一 `id` 的 `reply` 取得结果。文件读写走 `file.document`，例如 `{"op":"file.document","id":"source","args":{"op":"read","encoding":"utf8"}}`。批注走 `selection`，参数含 `anchor`、`excerpt`、`payload`。页面关闭或撤回后丢弃迟到结果。按鸿蒙原生 SDK 根目录的 `README.md` 配置 `ArcaneNexusHarmonySDK_DIR`，`-S` 指向已有工程，跳过新建命令。PC 与平板按实际架构选择 `arm64-v8a` 或 `x86_64`，分别使用构建目录，保持同一插件 ID。
 
-在 Windows 开发机上为 HarmonyOS 构建普通 C++ 的示例命令如下。`DEVECO_HOME` 指向 DevEco Studio，`-S` 指向用 `--platform both` 或 `harmonyos` 创建的普通 C++ 工程。鸿蒙原生页面的编译配置不同，使用上面的 ArkUI 说明。
+**ArkUI 工程**使用原生 SDK 内 `docs/NativePages.md` 的命令。将 `-S` 指向前面创建的 `../Card`，`-B` 指向每个架构的输出目录。使用 `SDKInfo.json` 里的 `configuration`、`compatibleSdkVersion` 和 `runtime`。首次构建后检查清单的 `module` 是 `libNativeCard.so`，确认包内没有 `libarcaneworkbench.so`。
+
+**仅适用于普通 C 接口的示例**　在 Windows 开发机上将 `DEVECO_HOME` 指向 DevEco Studio，`-S` 指向用 `--platform both` 或 `harmonyos` 创建的普通 C++ 工程。下面的 `c++_static` 用于这个独立命令示例。ArkUI 页面需要上面的共享运行库配置。
 
 ```powershell
 $oh = "$env:DEVECO_HOME/sdk/default/openharmony/native"

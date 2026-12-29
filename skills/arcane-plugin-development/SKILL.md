@@ -14,6 +14,7 @@ description: 为 ArcaneNexus 新建、修改、排查和打包 Python、TypeScri
 - 迭代已有插件先读工程清单、构建入口与代码。保留插件 ID、入口 ID 和用户数据，按本次交付更新版本。无须重新执行 `new`。已安装但缺源码时先确定对应工程。
 - 新插件用 Python 3.10+ 运行 `new`，显式选择语言和平台。目录须尚不存在。`--name` 只指定显示名，默认取目录名。SDK 自动生成并写入 ID，复制示例业务时保留新工程的 ID。换机、跨架构、改名和更新共用原工程。同一插件的两套原生界面应复用首个工程 ID，同步清单、入口和关联前缀，避免当成两个独立插件发布。不要把用户名、机器名、路径或内容散列当作身份。
 - 仅有工作台运行环境、缺少创建工具时，可按现有接口手写简单 Python 包。新建时用 Python 表达式 `"plugin." + uuid.uuid4().hex` 生成一次 ID 并写入清单。缺少原生 SDK 或工具链时说明具体缺项，仍可交付已实现的源码。不要猜测原生 ABI。
+- 做原生控件、工作标签或附件查看器时先看 `SDKInfo.json`。从 SDK 仓库的 `docs/NativePages.md` 选择同版 Release ZIP，或直接使用已解压的目标包。WinUI 需要 `windows-native`，ArkUI 需要 `harmony-native`。模板决定生成什么源码，`distribution` 决定当前包能链接哪个平台。只需目标原生包和配套工具链，不要索取工作台源码或客户端。
 
 ## 选择实现
 
@@ -53,7 +54,8 @@ python arcanenexusdev.py pack ../Routes ../out/Routes.arcplugin
 ```
 
 - Python 直接从工程根打包。TS 保留生成的 `main.mts` 和类型声明，编译出 `dist/main.mjs` 后从含清单的工程根打包。页面脚本与后台入口分开。
-- 需要平台专用模板时先看 `help new` 列出的选项。普通 C++ 把 `CMAKE_PREFIX_PATH` 指向 SDK 根，使用目标工具链。从 `package/<配置>` 打包。WinUI 用匹配版本的 MSBuild，从输出的 `package` 打包。ArkUI 用配套 Native SDK、CMake 和 Ninja，从 `package/NativeCard` 打包。需要签名时先按目标设备要求签名库。
+- 普通 C++ 把 `CMAKE_PREFIX_PATH` 指向 SDK 根，使用目标工具链，从 `package/<配置>` 打包。原生控件先看 `help new` 和[原生开发命令](references/interfaces.md)。公开包只交付 Release。WinUI 用匹配的 MSBuild，从 `x64/Release/package` 打包。ArkUI 用匹配的正式版 Native SDK、CMake 和 Ninja，按架构分别从 `package/NativeCard` 打包。需要签名时先按目标设备要求签名插件库。
+- 运行前检查 `workbenchInterface` 和目标架构。鸿蒙 alpha.2 客户端尚未公开，独立任务可以交付源码和 `.arcplugin`，不要声称已在设备加载，不要打入工作台的导入库、安装包或签名材料。
 - `pack` 的输入目录应含 `plugin.arcanenexus` 和 `module` 指向的真实文件。它收集入口、声明的语言资源和 `Web/` 下支持的静态文件。其他依赖用可重复的 `--include 相对文件路径`，例如 `--include page.html`。输出使用新文件名。不要带入宿主库、密钥、缓存或虚拟环境。
 - 核对产物内清单、入口、资源及实际功能。按改动选一个有代表性的正常输入和必要的失败或取消分支，复用已生成的包。交付工程位置、包位置、ID、版本、适用平台及实际验证范围。外部 Agent 或只要求开发、测试、打包的任务到此结束。
 

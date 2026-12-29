@@ -1,0 +1,7 @@
+{
+    "Workbench.Plugin.ExampleShots.Name": "镜头卡片",
+    "Workbench.Plugin.ExampleShots.Category": "镜头管理",
+    "Workbench.Plugin.ExampleShots.Description": "为 .shot 附件添加图标，提供按首尾帧号计算镜头帧数的只读工具。",
+    "Workbench.Plugin.ExampleShots.Usage": "启用后可问 Agent「请用本地插件计算镜头帧数，从 1001 到 1024，首尾都算」。工具返回 24，不读取素材文件。",
+    "Workbench.Menu.Help.ExampleShotCards": "如何计算镜头帧数"
+}

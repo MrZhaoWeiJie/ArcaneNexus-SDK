@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003" DefaultTargets="Build">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{38038C4A-9C33-4650-83D6-CC0C96EA4E6B}</ProjectGuid>
+    <RootNamespace>ShotCards</RootNamespace>
+    <ArcaneSdkDir Condition="'$(ArcaneSdkDir)' == ''">$(MSBuildThisFileDirectory)..\..\</ArcaneSdkDir>
+  </PropertyGroup>
+  <Import Project="$(ArcaneSdkDir)ArcaneWorkbenchSDK.props" />
+  <ItemGroup>
+    <ClCompile Include="ShotCards.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Target Name="StagePackage" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)\plugin.arcanenexus" DestinationFolder="$(OutDir)package\" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\Locales\en-US.json;$(MSBuildProjectDirectory)\Locales\zh-CN.json"
+          DestinationFolder="$(OutDir)package\Locales\" />
+  </Target>
+</Project>

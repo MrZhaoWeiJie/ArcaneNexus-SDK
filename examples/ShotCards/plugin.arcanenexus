@@ -1,0 +1,17 @@
+{
+    "id": "example.sdk.shots",
+    "name": "Shot Cards",
+    "category": "镜头管理",
+    "description": "为 .shot 附件添加图标，提供按首尾帧号计算镜头帧数的只读工具。",
+    "usage": "启用后可问 Agent「请用本地插件计算镜头帧数，从 1001 到 1024，首尾都算」。工具返回 24，不读取素材文件。",
+    "version": "1.0.0-alpha.2",
+    "sdkVersion": 1,
+    "runtime": "native",
+    "textKey": "Workbench.Plugin.ExampleShots",
+    "localization": {
+        "default": "en-US",
+        "resources": {"en-US": "Locales/en-US.json", "zh-CN": "Locales/zh-CN.json"}
+    },
+    "platforms": ["Windows"],
+    "module": "ShotCards.dll"
+}

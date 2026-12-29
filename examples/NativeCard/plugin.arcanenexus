@@ -1,0 +1,13 @@
+{
+    "id": "example.native.card",
+    "name": "原生工作区卡片",
+    "category": "工作台",
+    "description": "原生工作区卡片和只读文本查看器。",
+    "usage": "在已保存会话中从加号打开卡片，右键切换显示或批注工作区。也可打开 UTF-8 编码的 .anxcard 文件。",
+    "author": "ArcaneNexus",
+    "version": "1.0.0-alpha.2",
+    "sdkVersion": 1,
+    "runtime": "native",
+    "platforms": ["HarmonyOS"],
+    "module": "libNativeCard.so"
+}

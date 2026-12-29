@@ -1,0 +1,7 @@
+{
+    "Workbench.Plugin.ExampleShots.Name": "Shot Cards",
+    "Workbench.Plugin.ExampleShots.Category": "Shot management",
+    "Workbench.Plugin.ExampleShots.Description": "Adds an icon for .shot attachments and a read-only tool that counts frames from the first and last frame numbers.",
+    "Workbench.Plugin.ExampleShots.Usage": "Ask the agent to count frames from 1001 to 1024, inclusive. The tool returns 24 without reading your media.",
+    "Workbench.Menu.Help.ExampleShotCards": "How to count shot frames"
+}

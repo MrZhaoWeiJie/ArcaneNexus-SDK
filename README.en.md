@@ -1,8 +1,8 @@
-# ArcaneNexus · Windows AI workbench and plugin SDK
+# ArcaneNexus · Desktop AI workbench and plugin SDKs for Windows and HarmonyOS
 
 [简体中文](README.md) · **English**
 
-**[Download the Windows prerelease and SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases) · [Website](https://arcanenexus.cn/en/) · [Examples](examples/README.md) · [Developer guide](docs/StableAPI.md) · [MITNC-1.0](LICENSE)**
+**[Windows prerelease and SDKs](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases) · [Native quickstart](docs/NativePages.md) · [Website](https://arcanenexus.cn/en/) · [Examples](examples/README.md) · [Developer guide](docs/StableAPI.md) · [MITNC-1.0](LICENSE)**
 
 **ArcaneNexus is a free desktop AI workbench.** Register a single function as an agent tool, or bring in an interactive view where people can inspect the result, ask for changes and take control.
 
@@ -10,7 +10,7 @@
 
 [![Watch the ArcaneNexus workbench demo on YouTube](docs/screenshots/tour-en.jpg)](https://youtu.be/vQT4G9HcQ1o)
 
-**1.0.0-alpha.2 · Windows x64 prerelease** · Ask an agent to open a workbench tab and continue working there.
+**1.0.0-alpha.2** · Download the Windows x64 client or build and package plugins independently for Windows WinUI and HarmonyOS ArkUI. The HarmonyOS client is in private testing.
 
 ## Same file, two tabs. Which one should the agent change?
 
@@ -22,7 +22,7 @@ ArcaneNexus assigns each tab a unique `page_instance_id`. Use it to target a vie
 | --- | --- |
 | An agent tool backed by an existing function | Compare [the same lookup in Python, TypeScript and C++](examples/README.md) |
 | A page where users can select something and ask the agent to act | See [ProjectPulse](examples/ProjectPulse/Web/main.js) for page state and [FileNotes](examples/FileNotes/page.html) for selections, navigation and agent actions |
-| A native viewport or an existing C++ engine | Get the Windows native SDK and GraphicsStudio source from the [1.0.0-alpha.2 release](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases). Use the matching MSVC toolchain and WinUI ABI 6 |
+| A native C++ interface | Follow the [native quickstart](docs/NativePages.md) to build [NativeCard](examples/NativeCard/Card.cpp) for HarmonyOS or [ShotCards](examples/ShotCards/ShotCards.cpp) for Windows. For a full Windows rendering example, see the GraphicsStudio source package |
 
 In-process C++ plugins can call host functions directly. Worker plugins and web pages use communication channels provided by the SDK. You can connect a tool without starting a local server, and keep any protocols your external software already uses.
 
@@ -38,11 +38,12 @@ When upgrading from alpha.1, rebuild WinUI page plugins that use ABI 3. The base
 
 | Platform | Availability |
 | --- | --- |
-| Windows x64 | [1.0.0-alpha.2 release notes, installer and matching SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases) |
-| HarmonyOS PC | Testing on hardware. No public download yet. |
-| HarmonyOS tablet | Testing in the emulator. No public download yet. |
+| Windows x64 | [Prerelease client](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases) · [WinUI native SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.2/ArcaneNexus-WindowsNativeSDK-1.0.0-alpha.2-x64.zip) |
+| HarmonyOS PC and tablet | [ArkUI native SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.2/ArcaneNexus-HarmonyNativeSDK-1.0.0-alpha.2-Release.zip) · [SHA-256](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.2/ArcaneNexus-HarmonyNativeSDK-1.0.0-alpha.2-Release.zip.sha256) · Client in private testing |
 
-This release contains the Windows client and its development packages. The base SDK includes cross-platform templates and documentation. The HarmonyOS client and native ArkUI page SDK remain private.
+**Building a plugin?** This repository covers Python, TypeScript, web pages and the C plugin interface. For native pages, download one Release SDK for your target. Each archive includes the project generator, examples, link libraries, agent skill and packer. With the target toolchain you can produce an `.arcplugin` file without installing the app. Running the plugin needs a matching client and, on HarmonyOS, the required signatures and device permissions.
+
+The main branch can scaffold both native templates. The original alpha.2 tag and base ZIP retain their initial contents. If `help new` lacks `--template`, use a native SDK from the table above.
 
 In **Releases**, choose `ArcaneNexus-1.0.0-alpha.2-Windows-x64-Setup.exe`. Check its hash against `SHA256SUMS` on that release page. Use the SDK from the same release.
 
@@ -50,7 +51,7 @@ The standalone installer is unsigned. Windows may show an unknown publisher warn
 
 **Updating the workbench**　Starting with `1.0.0-alpha.1`, standalone installations check daily. Choose **Help → Check for updates** to check manually or turn off automatic checks. Download the indicated GitHub release, save your work, quit ArcaneNexus and disconnect the browser extension. Run the new installer without uninstalling first. If you have `1.0.0-alpha`, download the first update manually. Microsoft Store installations update through the Store.
 
-Use the SDK that matches your workbench release. Native WinUI plugins must also match the interface version and build environment recorded in the native SDK’s `SDKInfo.json`.
+Both native page interfaces use ABI 6. Match the toolchain, runtime and interface fingerprint in the target archive's `SDKInfo.json`. The HarmonyOS archive uses the stable Native SDK `26.0.1.130` and includes link libraries for `arm64-v8a` and `x86_64`.
 
 ## Connect a model
 
@@ -66,6 +67,10 @@ These steps use the SDK in this checkout. Check `hostVersion` in [SDKInfo.json](
 Give an external coding agent the SDK root and ask it to read the [plugin development skill](skills/arcane-plugin-development/SKILL.md) and its [API examples](skills/arcane-plugin-development/references/interfaces.md). The same skill covers both platforms. Pick the target independently of the development computer. Writing and packaging a plugin requires the matching toolchain and SDK. The client is only needed for installation and runtime checks.
 
 > Read `skills/arcane-plugin-development/SKILL.md`. Build a Python tool for both Windows and HarmonyOS that counts frames including both endpoints. Check frames 1001 through 1024, deliver the source and `.arcplugin`, and skip installation.
+
+With the extracted HarmonyOS SDK, try this request.
+
+> Build a native HarmonyOS tab that shows the current workspace and lets me switch to a compact view. Use NativeCard as a starting point. Deliver the project and an ARM64 .arcplugin. Skip installation.
 
 In a main project conversation on Windows or HarmonyOS, type **`/createplugin`**, a space and your request. You can also type `/` and select **Build and install or update a plugin**. Selecting the command fills in a draft. Work starts when you send it.
 
@@ -173,7 +178,7 @@ Start with an operation that returns a result you can verify. Add a page, select
 | **Language servers** · Associate file types with a local stdio language server. For C++, enable the code editor and install clangd. | `languageServers` | [ClangdLite](examples/ClangdLite/) |
 | **Standalone MCP servers** · Share a script or team query with multiple clients. An agent can help build and configure the server. | `/createmcp` · `/installmcp` · `stdio` | [ShotDelivery](examples/ShotDelivery/) |
 | **Conversation slash commands** · A native plugin can register both an MCP server and a command. Once ShotQC is configured, selecting `/shotqc` drafts an inspection request. You review and send it. | `SessionCommandSystem::Register` · `McpSystem::Register` | Windows Native SDK · ShotQC |
-| **Native pages and rendering** · Manage WinUI controls, a renderer and GPU resources in a hosted page. Controls and device pointers stay in their owning process. | `WorkbenchSystem::RegisterViews` · `WorkbenchExtensions::RegisterViews` | Windows Native SDK + GraphicsStudio source package |
+| **Native pages and rendering** · Manage WinUI or ArkUI controls, a renderer and GPU resources in a hosted page. Controls and device pointers stay in their owning process. | `WorkbenchSystem::RegisterViews` · `WorkbenchExtensions::RegisterViews` | HarmonyOS NativeCard · Windows GraphicsStudio |
 | **Attachment icons and viewers** · Draw custom attachment icons or provide a native viewer. Register the icon and file-opening action separately. | `RegisterAttachmentPreviews` · `AddViewers` | Windows Native SDK · ShotCards |
 
 **Open a tab from navigation**
@@ -203,7 +208,7 @@ The registered page and the navigation command use the same page ID, `overview`.
 
 - Use Python or TypeScript for background tools, web panels and tasks. For a C or C++ library, see [Hello](examples/Hello/) and [RenderRoutes](examples/RenderRoutes/). The [examples directory](examples/README.md) compares three implementations of the same tool.
 - A `composer` button, an agent tool and a command that fills a draft such as `/shotqc` are separate entry points. Custom slash commands cannot replace built-in commands, send messages automatically or grant extra permissions. Configure the inspection service before using ShotQC.
-- The last three rows require the matching Windows Native SDK. It includes ShotCards and ShotQC. GraphicsStudio source is available separately. Exchange data across processes and keep WinUI controls and GPU devices in their owning process.
+- The Windows native SDK includes ShotCards and ShotQC. GraphicsStudio source for Windows is available separately. NativeCard for HarmonyOS demonstrates a workspace tab, annotations and a read-only file viewer.
 - Users configure model connections in Settings. Connect other systems through tools, objects or MCP servers. The public SDK currently has no dedicated registration API for a new model protocol or messaging platform.
 
 ## Annotations that identify exactly what you mean
@@ -237,11 +242,11 @@ Graphics Studio is a bundled example of a native plugin. Its 2D canvas and Model
 | --- | --- |
 | ![A glowing ring on the Vulkan canvas](docs/screenshots/desktop-shader-en.png) | ![A GLB model in a project tab](docs/screenshots/desktop-model-en.png) |
 
-**Building a native page** — The base SDK covers C and C++ tools and services, plugin backends in several languages and web pages. Extract the matching `ArcaneNexus-WindowsNativeSDK` and `ArcaneNexus-GraphicsStudio` source packages into separate directories. Follow the Graphics Studio README to run `Build.ps1`. You can build native controls, custom canvases and viewports independently and use your own graphics library. Compilation requires the matching MSVC toolchain and third-party dependencies. Loading pages requires the corresponding Windows workbench.
+**Building the GraphicsStudio example** — The published GraphicsStudio source package targets Windows. Extract it and the Windows native SDK into separate directories, then follow its README to set up rendering dependencies and run `Build.ps1`. To use your own renderer, start with the [native templates](docs/NativePages.md).
 
 ## What’s in the SDK?
 
-This repository includes plugin development tools, six public headers, nine plugin examples and one standalone MCP server. You can package plugins and run offline tests without the desktop app. For interactive use, install the workbench version listed under `hostVersion` in [SDKInfo.json](SDKInfo.json). The interface protocol is 1.0. Set `sdkVersion` to the integer `1` in the manifest.
+This repository includes plugin development tools, six public headers, eleven plugin examples and one standalone MCP server. You can package plugins and run offline tests without the desktop app. For interactive use, install the workbench version listed under `hostVersion` in [SDKInfo.json](SDKInfo.json). The interface protocol is 1.0. Set `sdkVersion` to the integer `1` in the manifest.
 
 ## Run a first example
 
@@ -261,7 +266,7 @@ Run `python arcanenexusdev.py help` for an overview. Use `python arcanenexusdev.
 Open PowerShell at the SDK root and run `arcanenexusdev.py` with Python 3.10 or later. Choose a new directory. The display name defaults to the directory name. Set `--name` to override it.
 
 ```text
-python arcanenexusdev.py new <new-directory> [--name <display-name>] --language python|ts|cpp --platform windows|harmonyos|both
+python arcanenexusdev.py new <new-directory> [--name <display-name>] --language python|ts|cpp --platform windows|harmonyos|both [--template winui|arkui]
 ```
 
 `new` generates an ID once per project using `plugin.` followed by the 32 lowercase hex digits of a random UUID v4. It writes the ID to the manifest and any entry points that need it. Projects with identical names get separate IDs. Keep the generated files in version control and reuse them across updates, computers and target platforms. `pack` preserves the manifest ID. To publish a distinct plugin based on an example or a fork, create a fresh project with `new` and move the implementation into it.

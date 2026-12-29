@@ -17,7 +17,7 @@ target_link_libraries(MyCommand PRIVATE ArcaneNexus::PluginSDK)
 
 该目标只负责提供头文件搜索路径。C 项目可以直接包含 [ArcanePlugin.h](../include/ArcanePlugin.h)。DLL 的目标架构必须与宿主一致。开发包的 CMake 版本、清单 `sdkVersion` 对应的 C ABI 版本和各个服务的版本分别检查。C ABI v1 通过函数表传递指针和固定宽度字段，不跨模块传递 STL 容器或 C++ 对象的所有权。
 
-## 用新工程构建鸿蒙原生插件
+## 用新工程构建鸿蒙 C 接口插件
 
 在公开 SDK 根目录打开 PowerShell，确保 `DEVECO_HOME` 指向本机 DevEco Studio。以下示例面向鸿蒙 arm64 设备。只开发鸿蒙版时选 `harmonyos`，要从同一工程另行构建 Windows 版时选 `both`。如果已经创建了工程，跳过第一行并将 `GreetingNative` 换成工程目录。两个目标使用单独的构建目录。
 
@@ -41,9 +41,11 @@ $bin = "$oh/build-tools/cmake/bin"
 python arcanenexusdev.py pack build/greeting-oh/package/Release build/Greeting-HarmonyOS-arm64.arcplugin
 ```
 
-### 鸿蒙工作台原生页面
+## Windows 与鸿蒙的原生页面
 
-需要在鸿蒙 PC 或平板上提供自定义原生标签时，下载与宿主匹配的独立 `ArcaneNexus-HarmonyNativeSDK.zip`，按包内 README 用 `new` 和 `--template arkui` 创建并编译自己的工程。开发和打包仅需此 SDK、配套的 HarmonyOS NDK 与 Python。包内的 `libarcaneworkbench.so` 只用于链接，不能放入插件包。
+从[原生插件快速开始](NativePages.md)选择目标平台的独立 Release 包。Windows 的 `--template winui` 生成 [ShotCards](../examples/ShotCards/ShotCards.cpp)，用 MSBuild 构建 x64 DLL。鸿蒙的 `--template arkui` 生成 [NativeCard](../examples/NativeCard/Card.cpp)，用正式版 Native SDK `26.0.1.130` 分别生成 `arm64-v8a` 或 `x86_64` 的 SO。每个开发包已包含创建及打包工具。
+
+鸿蒙页面插件通过 `find_package(ArcaneNexusHarmonySDK CONFIG REQUIRED)` 引用原生 SDK。把 `ArcaneNexusHarmonySDK_DIR` 指向解压目录，使用 `c++_shared`。上方普通 C 插件命令采用的静态运行库不能用于 ArkUI 页面。`libarcaneworkbench.so` 只用于链接。只打包插件的清单、模块和声明的资源。
 
 随包插件与外部插件共用 `ArcanePluginEntry`。六个工作台插件查询 `arcane.arkui/6` 页面接口，媒体引擎只使用服务接口。只使用基础 C 接口的工具、服务和 Web 页面可继续使用本基础 SDK。启用原生页面时会核对工具链、运行库、构建配置和页面接口。外部动态库还须满足设备的签名和加载权限。
 

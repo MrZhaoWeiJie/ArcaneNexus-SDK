@@ -4,7 +4,7 @@
 
 **[Download the Windows prerelease and SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases) · [Website](https://arcanenexus.cn/en/) · [Examples](examples/README.md) · [Developer guide](docs/StableAPI.md) · [MITNC-1.0](LICENSE)**
 
-**Bring your tools into the conversation.** Select a paragraph, a spreadsheet range or a region of an image. Describe a change and review it in the same workspace. Your plugin can connect a C++ library, Python script or team service and tell the agent how to inspect or edit the selection.
+**ArcaneNexus is a free desktop AI workbench.** Register a single function as an agent tool, or bring in an interactive view where people can inspect the result, ask for changes and take control.
 
 **[▶ Watch the English demo on YouTube · 2 min](https://youtu.be/vQT4G9HcQ1o)** — Open a plugin from the + menu, watch an agent adjust a model and highlight a detail in the same tab.
 
@@ -12,11 +12,23 @@
 
 **1.0.0-alpha.2 · Windows x64 prerelease** · Ask an agent to open a workbench tab and continue working there.
 
-> Open the same model in two tabs. Keep the first view as it is, rotate the second to the side and soften the light.
+## Same file, two tabs. Which one should the agent change?
 
-The agent can find Graphics Studio and adjust each view by its own ID. Review requests in the floating conversation or take control of a tab. Annotations keep their source tab even when two views show the same file. On the 2D canvas, save a rendered frame as a PNG.
+The user asks, “Keep the first view as it is. Change the lighting in the second.” Both views point to the same file, and the user might switch tabs while the agent works.
 
-**For plugin authors** · This SDK includes a shared development skill for Windows and HarmonyOS. Give your coding agent the SDK directory, then specify Python, TypeScript or C++ and the target platform. Native pages require the corresponding SDK and toolchain. Rebuild WinUI page plugins from ABI 3 for ABI 6. The base C ABI stays at 1.
+ArcaneNexus assigns each tab a unique `page_instance_id`. Use it to target a view and publish its relevant state to the conversation. When someone adds an annotation, the workbench records the source tab, selection and revision. Use your own JSON structure in the annotation's `payload` to describe the object. Your plugin defines how to locate, read or edit it. Switching tabs leaves the original target intact.
+
+| What you want to build | Where to start |
+| --- | --- |
+| An agent tool backed by an existing function | Compare [the same lookup in Python, TypeScript and C++](examples/README.md) |
+| A page where users can select something and ask the agent to act | See [ProjectPulse](examples/ProjectPulse/Web/main.js) for page state and [FileNotes](examples/FileNotes/page.html) for selections, navigation and agent actions |
+| A native viewport or an existing C++ engine | Get the Windows native SDK and GraphicsStudio source from the [1.0.0-alpha.2 release](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases). Use the matching MSVC toolchain and WinUI ABI 6 |
+
+In-process C++ plugins can call host functions directly. Worker plugins and web pages use communication channels provided by the SDK. You can connect a tool without starting a local server, and keep any protocols your external software already uses.
+
+**Build and package a plugin with the standalone SDK and your target toolchain.** Run `python arcanenexusdev.py help new` to see the available languages, platforms and templates, or give a coding agent the SDK folder and the [plugin development skill](skills/arcane-plugin-development/SKILL.md). Install and try your plugin in the matching client.
+
+When upgrading from alpha.1, rebuild WinUI page plugins that use ABI 3. The base C ABI remains at 1.
 
 **New here?** Describe a tool with `/createplugin`. Below you’ll find a request you can copy, installation steps, seven bundled plugins and 16 ways to extend the workbench. For a visual tour, see **Features** and **Developers** on the [website](https://arcanenexus.cn/en/). The website is available in English and Chinese. Some linked SDK guides are in Chinese.
 

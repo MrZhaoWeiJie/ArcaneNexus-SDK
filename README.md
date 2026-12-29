@@ -4,7 +4,7 @@
 
 **[下载 Windows 预发布版和 SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases)　·　[官网](https://arcanenexus.cn/)　·　[插件示例](examples/README.md)　·　[开发指南](docs/StableAPI.md)　·　[MITNC-1.0](LICENSE)**
 
-**把手边的工具接入 AI 工作台。** 选中合同中的一段话、表格里的一组单元格，或圈出图片中的高光。把选区、文件版本和要求一起交给 Agent，再回到原处核对结果。插件可以接入已有的 C++ 库、Python 脚本或团队服务，并告诉 Agent 如何读取和修改选中的对象。
+**玄枢是免费的桌面 AI 工作台。** 你可以把一个函数注册给 Agent，也可以把整套工作界面接进来，让用户在原处查看结果、继续提要求或随时接手。
 
 **[▶ 在 B 站观看中文演示 · 2 分 40 秒](https://www.bilibili.com/video/BV1yb2TzbEwt/)**　从「＋」打开插件视口，在同一页里和 AI 调整画面、批注细节。
 
@@ -12,11 +12,23 @@
 
 **1.0.0-alpha.2 · Windows x64 预发布版**　可以直接让 Agent 打开工作标签，在目标页继续操作。
 
-> 把同一个模型打开两次。第一个视口保持原样，第二个转到侧面，把光调柔和些。
+## 同一个文件开了两次，Agent 怎么知道要改哪一页？
 
-Agent 可以找到图形工作室，打开两个视口，按各自的实例 ID 调整。你能在工作页的悬浮对话里审批操作，也能随时接手。同一份文件打开多次，每条批注仍指向产生它的标签。调试着色器时，2D 画布可把当前画面另存为 PNG。
+用户说“第一个视口留着对照，只调整第二个的光照”。两个视口的文件路径完全相同，用户还可能在操作途中切换标签。
 
-**给插件开发者**　本版 SDK 提供 Windows 和鸿蒙共用的插件开发 Skill。把 SDK 目录交给编程 Agent，指定开发语言和目标平台。可选 Python、TypeScript 或 C++。原生页面需要匹配的 SDK 和工具链。WinUI 原生页面接口从 ABI 3 升至 ABI 6，需要重新编译。基础 C ABI 保持为 1。
+玄枢为每个工作标签分配独立的 `page_instance_id`。插件用它定位目标，向会话发布这个视口的相关状态。用户提交批注时，工作台保留来源页面、选区和版本。你可以在批注的 `payload` 里用自己的 JSON 结构描述专业对象，并定义如何定位、读取或修改它。切换标签不会改变批注的指向。
+
+| 你想做什么 | 从哪里开始 |
+| --- | --- |
+| 把已有函数交给 Agent | 用 Python、TypeScript 或 C++ 声明参数和工具回调。参考[同一项查询的三种实现](examples/README.md) |
+| 让用户在页面上选择，再交给 Agent | 看 [ProjectPulse](examples/ProjectPulse/Web/main.js) 如何发布页面状态，再看 [FileNotes](examples/FileNotes/page.html) 如何提交选区、回跳和响应页面操作 |
+| 接入已有的 C++ 引擎或原生视口 | 从[1.0.0-alpha.2 发布页](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases)获取 Windows 原生页面 SDK 和 GraphicsStudio 源码。使用匹配的 MSVC 工具链和 WinUI ABI 6 |
+
+进程内 C++ 插件可以通过函数调用与宿主交互。独立进程插件和 Web 页面使用 SDK 提供的通信通道。只为接入 Agent，无需另起本地服务。连接外部软件时，仍可沿用它已有的接口。
+
+**使用独立 SDK 和对应工具链即可开发、打包。** 运行 `python arcanenexusdev.py help new` 查看可选语言、平台和模板，或把 SDK 目录和[插件开发 Skill](skills/arcane-plugin-development/SKILL.md)交给编程 Agent。安装和实际交互需要相应版本的客户端。
+
+从 alpha.1 升级时，使用 ABI 3 的 WinUI 页面插件需要重新编译。基础 C ABI 保持为 1。
 
 **第一次使用**　用 `/createplugin` 描述你要的工具。下方有一条可直接发给 Agent 的需求、安装方法、7 个随附插件和 16 类扩展入口。中英文图文介绍见[官网](https://arcanenexus.cn/)的「功能」和「开发者」。
 

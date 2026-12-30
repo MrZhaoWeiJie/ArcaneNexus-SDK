@@ -69,7 +69,7 @@ These steps use the SDK in this checkout. Check `hostVersion` in [SDKInfo.json](
 
 Give an external coding agent the SDK root and ask it to read the [plugin development skill](skills/arcane-plugin-development/SKILL.md) and its [API examples](skills/arcane-plugin-development/references/interfaces.md). The same skill covers both platforms. Pick the target independently of the development computer. Writing and packaging a plugin requires the matching toolchain and SDK. The client is only needed for installation and runtime checks.
 
-> Read `skills/arcane-plugin-development/SKILL.md`. Build a Python tool for both Windows and HarmonyOS that counts frames including both endpoints. Check frames 1001 through 1024, deliver the source and `.arcplugin`, and skip installation.
+> Read `skills/arcane-plugin-development/SKILL.md`. Use Hello ArcaneNexus as a starting point for a Python color converter on Windows and HarmonyOS. Check that RGB 255 produces `#0000FF`. Deliver the source and `.arcplugin` without installing it.
 
 With the unified SDK, try this HarmonyOS request.
 
@@ -99,7 +99,7 @@ Use a project-relative path. Starting with `1.0.0-alpha.1`, new plugins are enab
 
 **Updating the same plugin** — Ask the agent to keep the manifest `id` unchanged and request an update after rebuilding. To update manually, under **Settings → Plugins**, find the installed plugin and choose **⋯ → Update from file**. Select the new package. Its version and filename can change. You can update without uninstalling, and the plugin keeps its enabled or disabled state. **Reload** reads the installed copy.
 
-If you only need an agent to call a script, start with [HelloArcaneNexus](examples/HelloArcaneNexus/main.py). For a standalone service, see [ShotDelivery](examples/ShotDelivery/) and `/createmcp`. These slash commands belong to ArcaneNexus. In another coding assistant, provide the SDK directory, an example and your request in plain language.
+If you only need an agent to call a script, start with [HelloArcaneNexus](examples/HelloArcaneNexus/main.py). For a standalone service, see [MCP integration](docs/AgentTools.md) and `/createmcp`. These slash commands belong to ArcaneNexus. In another coding assistant, provide the SDK directory, an example and your request in plain language.
 
 ## What you can do in the workbench
 
@@ -181,7 +181,7 @@ Start with an operation that returns a result you can verify. Add a page, select
 | **Objects, properties and events** · Expose objects such as a color palette to scripts and tools. Sample pixels, adjust colors and notify listeners of changes. | `plugin.publish` · `Event.emit` | [StudioPalette](examples/StudioPalette/) |
 | **Cross-plugin services** · Declare required and optional services. | `services.provides / requires / optional` | [Service contracts](docs/StableAPI.md) |
 | **Language servers** · Associate file types with a local stdio language server. For C++, enable the code editor and install clangd. | `languageServers` | [ClangdLite](examples/ClangdLite/) |
-| **Standalone MCP servers** · Share a script or team query with multiple clients. An agent can help build and configure the server. | `/createmcp` · `/installmcp` · `stdio` | [ShotDelivery](examples/ShotDelivery/) |
+| **Standalone MCP servers** · Share a script or team query with multiple clients. An agent can help build and configure the server. | `/createmcp` · `/installmcp` · `stdio` | [MCP integration](docs/AgentTools.md) |
 | **Conversation slash commands** · A native plugin can register both an MCP server and a command. Once ShotQC is configured, selecting `/shotqc` drafts an inspection request. You review and send it. | `SessionCommandSystem::Register` · `McpSystem::Register` | Windows Native SDK · ShotQC |
 | **Native pages and rendering** · Manage WinUI or ArkUI controls, a renderer and GPU resources in a hosted page. Controls and device pointers stay in their owning process. | `WorkbenchSystem::RegisterViews` · `WorkbenchExtensions::RegisterViews` | ArkUI · WinUI · GraphicsStudio |
 | **Attachment icons and viewers** · Draw custom attachment icons or provide a native viewer. Register the icon and file-opening action separately. | `RegisterAttachmentPreviews` · `AddViewers` | Windows · ShotQC |
@@ -330,7 +330,7 @@ Choose **Install or update from file** in plugin management and select the new p
 | Compare the same tool across languages | [C++](examples/HelloArcaneNexus/Cpp), [Python](examples/HelloArcaneNexus) and [TypeScript](examples/HelloArcaneNexus/TypeScript) | A C++ toolchain, Python, or a TypeScript compiler and Node.js |
 | Open a file in a tab and share a selection | [FileNotes](examples/FileNotes) | Python 3.10+ and a web page |
 | Expose an object with properties, events and pixel operations | [StudioPalette](examples/StudioPalette) | Python 3.10+ with the standard library |
-| Share a standalone server across clients | [ShotDelivery](examples/ShotDelivery) | Python 3.10+ and an MCP environment, optionally a C++17 compiler |
+| Share a standalone server across clients | [MCP integration](docs/AgentTools.md) | The runtime and credentials required by your server |
 | Associate extensions with a local language server | [Clangd Lite](examples/ClangdLite) and the [manifest guide](docs/StableAPI.md) | Python 3.10+ and clangd on PATH |
 | Add a Help menu command through the stable C interface | [Hello](examples/Hello) | CMake 3.21+ and an x64 C++17 compiler |
 

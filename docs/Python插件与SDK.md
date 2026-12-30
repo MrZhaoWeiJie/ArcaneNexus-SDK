@@ -35,9 +35,9 @@ plugin.settings({
 
 ## 向 Agent 提供业务能力
 
-在入口脚本中用 `@plugin.tool` 显式登记。只提供工具时，插件包可以只有 `plugin.arcanenexus` 和 `main.py`，无需打开页面或配置 MCP。工作台命令、页面方法和页面任务不会自动成为 Agent 工具。若要供其他客户端独立连接，或提供 MCP 资源与提示模板，可另看开发包的 `docs/AgentTools.md` 和 `examples/ShotDelivery`。
+在入口脚本中用 `@plugin.tool` 显式登记。只提供工具时，插件包可以只有 `plugin.arcanenexus` 和 `main.py`，无需打开页面或配置 MCP。工作台命令、页面方法和页面任务不会自动成为 Agent 工具。若要供其他客户端独立连接，或提供 MCP 资源与提示模板，可另看开发包的 `docs/AgentTools.md`。
 
-下例接收首尾帧号。说明首句使用用户会说的动作和对象，参数说明补足单位及范围。模型可按用途查找工具，实际调用前仍受会话审批约束。
+下例沿用 Hello ArcaneNexus 的颜色转换。参数声明给出单位和范围，回调仍校验实际收到的输入。
 
 ```python
 import arcane as anx
@@ -45,23 +45,21 @@ import arcane as anx
 plugin = anx.Plugin()
 
 @plugin.tool(
-    "count_frames",
-    description="核对镜头交付帧数，首尾帧都计入。返回总帧数，不修改文件。",
-    parameters={
-        "first": {"type": "integer", "minimum": 0, "description": "首帧编号"},
-        "last": {"type": "integer", "minimum": 0, "description": "尾帧编号"},
-    },
+    "color_hex",
+    description="将 24 位 RGB 整数转换为 #RRGGBB，不读写项目文件。",
+    parameters={"rgb": {"type": "integer", "minimum": 0, "maximum": 0xFFFFFF}},
 )
-def count_frames(context: anx.ToolContext, args: dict):
+def convert(context: anx.ToolContext, args: dict):
     context.check_cancelled()
-    if args["last"] < args["first"]:
-        raise anx.PluginError("尾帧编号不能小于首帧编号")
-    return {"frames": args["last"] - args["first"] + 1}
+    rgb = args["rgb"]
+    if type(rgb) is not int or not 0 <= rgb <= 0xFFFFFF:
+        raise anx.PluginError("RGB 数值超出范围")
+    return {"rgb": rgb, "hex": f"#{rgb:06X}"}
 ```
 
 `parameters` 直接传字段字典，默认全部必填。可用 `required` 指定必填字段，省略的可选项由回调处理。工具名以小写英文字母开头，只含小写英文字母、数字或下划线。宿主按插件 ID 和本地名称生成模型别名。根参数为对象，字段允许 `string`、`integer`、`number`、`boolean`、`object`、`array`。声明支持描述、枚举和数值范围，复杂对象内部由插件校验。成功回执为 JSON 值。
 
-工具默认只供项目会话使用。设置 `project_only=False` 时也向全局会话登记。同步回调在后台执行，`anx.ToolContext` 提供本次调用的 `plugin_id`、`scope`、`session_id`、`call_id` 和安装目录 `package_path`。项目根目录 `project_path` 和本插件的项目数据目录 `plugin_path` 在全局会话中均为 `None`。工具没有发起页或窗口系统快照。用 `context.report(0.5, "正在核对帧号")` 报告进度，耗时步骤之间调用 `context.check_cancelled()`，为外部 I/O 设置超时。不要把部署路径或访问凭据设为模型参数。
+工具默认只供项目会话使用。设置 `project_only=False` 时也向全局会话登记。同步回调在后台执行，`anx.ToolContext` 提供本次调用的 `plugin_id`、`scope`、`session_id`、`call_id` 和安装目录 `package_path`。项目根目录 `project_path` 和本插件的项目数据目录 `plugin_path` 在全局会话中均为 `None`。工具没有发起页或窗口系统快照。用 `context.report(0.5, "正在转换颜色")` 报告进度，耗时步骤之间调用 `context.check_cancelled()`，为外部 I/O 设置超时。不要把部署路径或访问凭据设为模型参数。
 
 启用时统一登记工具。会话选择「请求批准」或「帮我批准」时，插件调用须经审批。选择「完全访问」时，Agent 可直接调用已获授权的工具。停用会撤回登记并请求取消在途调用。重新启用后，旧请求不能使用新登记的回调。可用开发包中的 `examples/HelloArcaneNexus` [验证完整流程](Python插件快速开发.md)。
 

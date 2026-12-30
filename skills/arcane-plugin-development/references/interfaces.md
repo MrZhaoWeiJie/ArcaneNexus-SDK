@@ -76,18 +76,18 @@ def convert(context: anx.ToolContext, args: dict):
 
 ```ts
 {
-  frame_span: {
-    description: "根据首尾帧号返回包含两端的帧数，只读。",
+  color_hex: {
+    description: "把 24 位 RGB 整数转换为 #RRGGBB。",
     schema: {
       type: "object",
-      properties: {first: {type: "integer"}, last: {type: "integer"}},
-      required: ["first", "last"], additionalProperties: false
+      properties: {rgb: {type: "integer", minimum: 0, maximum: 16777215}},
+      required: ["rgb"], additionalProperties: false
     },
-    async run(ctx, {first, last}) {
-      ctx.signal.throwIfAborted()
-      if (typeof first !== "number" || typeof last !== "number" || last < first)
-        throw new Error("帧号无效")
-      return {frames: last - first + 1}
+    async run(ctx, {rgb}) {
+      ctx.signal.throwIfAborted();
+      if (typeof rgb !== "number" || !Number.isInteger(rgb) || rgb < 0 || rgb > 0xffffff)
+        throw new Error("无效的颜色");
+      return {rgb, hex: "#" + rgb.toString(16).padStart(6, "0").toUpperCase()};
     }
   }
 }

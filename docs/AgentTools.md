@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Web 页面与工具共用一个函数 | [Python](../examples/HelloArcaneNexus/main.py) 的 `@plugin.tool` | 由插件管理器启停 |
 | 原生 C++ 工具 | [HelloColor](../examples/HelloArcaneNexus/Cpp/HelloColor.cpp) 的 `ARCANE_PLUGIN_TOOLS_V1` | 由宿主查询函数表 |
-| 供其他客户端共用独立服务 | [ShotDelivery](../examples/ShotDelivery/shot_service.py) 的 stdio MCP 服务 | 在「MCP 管理」单独配置和启停 |
+| 供其他客户端共用独立服务 | 通过 stdio 或 HTTP 提供 MCP 服务 | 在「MCP 管理」单独配置和启停 |
 | 点击菜单或操作网页 | 命令、页面方法和页面任务 | 只有显式声明为工具的功能才可由 Agent 调用 |
 | 说明何时、按什么步骤操作 | Skill 的说明和正文 | 步骤涉及工具时仍需有调用权限 |
 
@@ -191,13 +191,12 @@ Get-ChildItem build/HelloColor/package/Release
 
 | 字段 | 避免 | 示例写法 |
 | --- | --- | --- |
-| MCP 服务名 | `server1` | `shot-delivery`。首次连接前可能只看得到服务名 |
-| 工具名 | `run`、`process` | `inspect_shot`。使用稳定的动词和对象，保持跟随版本的调用契约 |
-| MCP 标题 | “检查” | “检查镜头交付帧数” |
-| 说明首句 | “处理数据并返回结果” | “核对镜头交付帧数（frame count）。” |
-| 范围与副作用 | “全自动质检” | “按帧号计算，询问是否计入尾帧。不检查缺帧，不读写素材。” |
-| 参数 | `a`、`b` | `start` 是计入总数的起始帧号，`end` 是结束帧号，须不早于 `start` |
-| 结果 | “完成” | 返回原范围、是否含尾帧、帧数和规则是否已确认 |
+| MCP 服务名 | `server1` | `palette`。首次连接前可能只看得到服务名 |
+| 工具名 | `run`、`process` | `color_hex`。使用稳定的动词和业务对象 |
+| 标题与首句 | “处理数据” | “将 24 位 RGB 整数转换为十六进制颜色” |
+| 范围与副作用 | “自动完成” | “仅转换输入值，不读写文件” |
+| 参数 | `a` | `rgb` 为 0 至 16777215 的整数，包含两端 |
+| 结果 | “完成” | 返回输入的 RGB 值和 `#RRGGBB` 颜色 |
 
 1. 写用户实际会说的词。把业务对象、动作和最容易混淆的区别放在开头。标题能补充领域名，英文名称能补充通用术语。不要堆关键词或在说明中夹带要求模型忽略其他规则的指令。
 2. 一个工具处理一个明确意图。将只读查询与写入、发布、删除分开。对写入说明目标、覆盖条件、重复调用后果和确认方式。插件或服务仍要验证业务输入、路径、权限和版本。
@@ -207,16 +206,16 @@ Get-ChildItem build/HelloColor/package/Release
 
 ### 独立 MCP 目录如何使用这些字段
 
-按需模式先列获准的服务和缓存摘要。工具未缓存时，空结果不能证明服务里没有相应功能。先按服务名找候选，指定服务后再查用途。当前检索按字面匹配，空格分隔的词需全部命中。尝试“帧数”这类短词比粘贴整句更有效。短摘要可能截断，检索会考虑工具名、标题、说明以及有限数量的顶层参数名和字段说明。关键用途别只放在示例值、嵌套字段或长文末尾。
+按需模式先列获准的服务和缓存摘要。工具未缓存时，空结果不能证明服务里没有相应功能。先按服务名找候选，指定服务后再查用途。当前检索按字面匹配，空格分隔的词需全部命中。尝试“颜色”这类短词比粘贴整句更有效。短摘要可能截断，检索会考虑工具名、标题、说明以及有限数量的顶层参数名和字段说明。关键用途别只放在示例值、嵌套字段或长文末尾。
 
-下表是会话轨迹中可能出现的调用。开发者无需在插件里实现这些宿主函数。
+以下请求描述一个由开发者自行配置的 MCP 服务。若将 Hello ArcaneNexus 的颜色转换函数通过 MCP 提供给其他客户端，可参考这些步骤。示例插件自身直接注册工具，不需要 MCP 服务。请使用实际服务目录返回的名称。
 
 | 步骤 | 宿主入口 | 参数示例 |
 | --- | --- | --- |
 | 首次列服务 | `list_mcp_tools` | `{}` |
-| 按用途检索 | `list_mcp_tools` | `{"server":"shot-delivery","query":"帧数"}` |
-| 缺少参数结构时取详情 | `list_mcp_tools` | `{"server":"shot-delivery","tool":"inspect_shot"}` |
-| 调用 | `call_mcp_tool` | `{"server":"shot-delivery","tool":"inspect_shot","arguments":"{\"start\":1001,\"end\":1024}"}` |
+| 按用途检索 | `list_mcp_tools` | `{"server":"palette","query":"颜色"}` |
+| 缺少参数结构时取详情 | `list_mcp_tools` | `{"server":"palette","tool":"color_hex"}` |
+| 调用 | `call_mcp_tool` | `{"server":"palette","tool":"color_hex","arguments":"{\"rgb\":255}"}` |
 
 有 `next_cursor` 时沿用原查询继续翻页。唯一匹配的小型结构可能随摘要返回。已直接绑定的 MCP 工具也可能直接被调用。`search_tools` 和 `select_tools` 供工作台内置及本地插件工具发现，和 MCP 的服务目录分别处理。选择工具不会提升权限。
 
@@ -228,47 +227,11 @@ Get-ChildItem build/HelloColor/package/Release
 - MCP 记住服务名和工具名，当前目录有效时提供参数结构。用本次参数获取最新数据。过期或更换提供方后，按需重新获取定义。
 - 宿主逐次核对可用性与权限。只有实际输入空间不足时才会精简本次提供的资料。
 
-## 可选的独立 MCP 示例
+## 接入独立 MCP 服务
 
-在开发包根目录打开 PowerShell。此可选示例使用独立 Python 环境和 MCP Python SDK。其他纯 Python 插件示例仍只需标准库。
-
-```powershell
-python -m venv build/shot-env
-$python = (Resolve-Path build/shot-env/Scripts/python.exe).Path
-& $python -m pip install "mcp==1.30.0"
-$service = (Resolve-Path examples/ShotDelivery/shot_service.py).Path
-& $python -I -B examples/ShotDelivery/check_delivery.py
-$python
-$service
-```
-
-在「MCP 管理 → 添加 MCP 服务」选择本机 stdio。名称用 `shot-delivery`，程序填 `$python` 打印出的绝对路径。参数依次填 `-I`、`-B`、`$service` 打印出的脚本绝对路径，每项一个参数。保存并启用。标准输出用于协议消息，诊断请写到标准错误。
-
-要试 C++，使用 x64 Python 和支持 C++17 的 Visual Studio 工具链，在同一窗口执行下列命令。
-
-```powershell
-cmake -S examples/ShotDelivery -B build/ShotDelivery -A x64
-cmake --build build/ShotDelivery --config Release
-$library = (Resolve-Path build/ShotDelivery/Release/ShotCount.dll).Path
-& $python -I -B examples/ShotDelivery/check_delivery.py --native $library
-$library
-```
-
-给上述 stdio 服务的启动参数末尾依次追加 `--native` 和 DLL 绝对路径，重新连接。只加载自己构建并信任的 DLL。它是计算库，仅由独立 MCP 进程加载，无需在插件管理里安装。Python 负责参数验证和用户确认，C++ 只接收两个有符号 32 位帧号与一个 0 或 1 的尾帧标记，返回 64 位帧数，负值表示错误。加载失败会停止启动。删除这两个启动参数并重新连接即可使用纯 Python 版本。
-
-## 独立 MCP 服务的不点名验收
-
-新开有 MCP 权限的项目会话，选按需发现，先不要绑定工具或点名服务。检查会话轨迹中的服务、参数、确认和回执。答对一道简单算术题不足以证明发生过调用。
-
-| 用户要求或操作 | 期待看到的结果 |
-| --- | --- |
-| “用交付检查服务核对这个镜头从 1001 到 1024 有多少帧，尾帧口径请问我。” | 调用实际服务。确认包含时为 24，确认不包含时为 23。结果带 `end_inclusive` 和 `rule_confirmed` |
-| “帮我按交付流程算一下 42 到 42 帧的长度。” | 含尾帧得到 1 帧 |
-| 拒绝确认，或给出反向范围 | 终止并明确失败。反向范围不应弹出确认 |
-| “检查目录里实际缺了哪张图。” | 该工具没有读取目录的能力，不能声称完成了素材检查 |
-| 停用 MCP 服务，再开会话重复提问 | 不应继续调用已停用的服务 |
-
-[本地检查脚本](../examples/ShotDelivery/check_delivery.py) 使用真实 stdio 连接按说明匹配，再检查参数、成功、拒绝和错误回执。它不调用模型。上述自然语言路径需在工作台里另行核对。
+1. 在「MCP 管理」添加服务。使用本机 stdio 时，指定程序的绝对路径及各项启动参数，标准输出仅用于协议，诊断写入标准错误。使用远程服务时核对地址、传输方式及凭据。按实际需要限定项目范围。
+2. 保存并启用，连接后查看服务提供的工具及输入结构。可在工作台使用 `/createmcp` 创建服务、`/installmcp` 配置服务。独立 SDK 使用者可以直接运行自己的服务，无需工作台参与编译。
+3. 在获准的会话中描述目标，检查发现的服务来源、参数和结果。拒绝操作时应说明原因并结束本次请求。停用服务后验证新请求不会沿用旧连接。
 
 ## 让用户选择工作流程
 

@@ -1,8 +1,7 @@
 #include <ArcanePlugin.hpp>
 #include <cstring>
 
-// This is a Help menu command. For an Agent-callable C++ calculation see
-// examples/ShotDelivery/ShotCount.cpp and the matching MCP tool schema.
+// This Help menu command is separate from the Agent tools in HelloArcaneNexus/Cpp.
 // Tables and command context live until the host calls destroy. Never wait for
 // I/O here: commands run on the window dispatcher.
 class Hello

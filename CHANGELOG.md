@@ -72,7 +72,7 @@ The packer accepts standalone launch settings for in-process Windows plugins. Th
 ### 工具发现与语言服务
 
 - Python 的 `@plugin.tool` 和 C/C++ 的 [ArcaneTools.h](include/ArcaneTools.h) 支持直接登记 Agent 工具，沿用会话审批，停用自动撤销。
-- 新增 [Agent 工具开发规范](docs/AgentTools.md) 与 [镜头交付示例](examples/ShotDelivery)。独立的 Python MCP 服务可选用 C++ 计算库，附带本地发现、参数、确认和失败检查。菜单和页面方法的可见范围保持不变。
+- 新增 [Agent 工具开发规范](docs/AgentTools.md)，说明独立 MCP 服务的发现、参数、确认和失败处理。菜单和页面方法的可见范围保持不变。
 - [Clangd Lite](examples/ClangdLite) 展示如何通过清单登记本地语言服务。内置语言服务可通过项目会话 `/installlsp` 管理。
 - [ProjectPulse](examples/ProjectPulse) 示范工作台页面、快捷键、设置与可取消任务。所有示例插件使用 1.0.0-alpha。
 

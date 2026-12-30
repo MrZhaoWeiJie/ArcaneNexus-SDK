@@ -180,7 +180,7 @@ def save(context: anx.Context, args):
 
 
 # This task serves the Web page. An Agent tool needs its own explicit schema
-# and validation. See examples/ShotDelivery/shot_service.py in the public SDK.
+# and validation. See examples/HelloArcaneNexus/main.py in the public SDK.
 @plugin.task("inventory")
 def inventory(context: anx.Context, args, task: anx.Task):
     """Count visible file types without opening any paths supplied by the page."""

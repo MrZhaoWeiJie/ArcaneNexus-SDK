@@ -46,7 +46,6 @@ python -B arcanenexusdev.py pack examples/FileNotes build/FileNotes.arcplugin --
 | --- | --- | --- |
 | [Hello ArcaneNexus](HelloArcaneNexus/main.py) | 在项目中询问 RGB 整数 255 对应的十六进制颜色 | 回执 `{"rgb":255,"hex":"#0000FF"}` |
 | [StudioPalette](StudioPalette/main.py) | 查看公开对象 `palette` 的属性、方法和事件 | 读取 RGBA8 帧中的一个像素，改变 RGB 增益后生成新帧，原帧与透明度保持不变 |
-| [ShotDelivery](ShotDelivery/shot_service.py) | 在 MCP 管理中配置 stdio，或运行[本地检查脚本](ShotDelivery/check_delivery.py) | 1001 到 1024 含尾帧为 24 帧，不含为 23 帧。此目录没有插件清单。依赖及可选 C++ 后端见 [Agent 工具指南](../docs/AgentTools.md) |
 
 ### 颜色转换与多语言
 

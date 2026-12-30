@@ -225,7 +225,7 @@ C 插件在 `query` 收到 `ARCANE_PLUGIN_SETTINGS_V1` 时返回 `ArcanePluginSe
 1. 在插件实例存活期间持有 `ArcanePluginTools`、`ArcanePluginTool` 数组、字符串和回调上下文。返回表前填写大小、数量和指针。宿主在启用时读取声明，停用后自动撤回。
 2. `invoke` 在后台同步执行，多个会话可并发。先检查 `ArcaneToolCall.size`，再读已经校验过的 `argumentsJson`、作用域、会话与调用 ID。全局会话的 `projectPath` 为空指针。只可在当前回调线程、返回前使用这些借用值和函数指针。异常由插件内部处理。
 3. 长任务轮询 `cancelled`，收到取消即清理并返回 `ARCANE_TOOL_CANCELLED`。用 `progress` 上报简短阶段。成功时通过 `reply` 送一次 UTF-8 JSON，检查接收状态，返回 `ARCANE_PLUGIN_OK`。业务输入无效时回复简短原因并返回 `ARCANE_TOOL_INVALID_ARGUMENTS`，执行失败返回 `ARCANE_PLUGIN_FAILED`。
-4. 按[工具开发规范](AgentTools.md)构建、安装并检查会话权限和停用行为。需要单独运行跨客户端服务时，另见 [ShotDelivery](../examples/ShotDelivery)。
+4. 按[工具开发规范](AgentTools.md)构建、安装并检查会话权限和停用行为。需要单独运行跨客户端服务时，另见 [MCP 目录与调用](AgentTools.md)。
 
 ## 登记语言服务
 

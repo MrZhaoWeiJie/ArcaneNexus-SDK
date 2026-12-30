@@ -71,7 +71,7 @@ Windows 安装程序尚未进行代码签名，系统可能提示未知发布者
 
 例如，可以直接把下面的需求交给外部 Agent。
 
-> 请先读 `skills/arcane-plugin-development/SKILL.md`。用 Python 开发一个可在 Windows 和鸿蒙使用的工具插件，按首尾帧号计算总帧数。交付工程和 `.arcplugin`，检查 1001 到 1024 帧的结果，先不安装。
+> 请先读 `skills/arcane-plugin-development/SKILL.md`，参考 Hello ArcaneNexus，为 Windows 和鸿蒙开发 Python 颜色转换工具。检查 RGB 整数 255 能否转换为 `#0000FF`。交付工程和 `.arcplugin`，不用安装。
 
 解压统一 SDK 后，也可以把下面的鸿蒙开发任务交给 Agent。
 
@@ -101,7 +101,7 @@ Windows 安装程序尚未进行代码签名，系统可能提示未知发布者
 
 **更新同一个插件**　让 Agent 保留清单里的 `id`，修改后重新打包并申请更新。也可以在「设置 → 插件管理」找到原插件，选择「⋯ → 从本地更新」并选中新包。版本号和包名都可以改变，无需先卸载。更新会保留启用或停用状态。「重新加载」只会重新读取已经安装的副本。
 
-已有脚本只需要给 Agent 调用时，先看 [HelloArcaneNexus](examples/HelloArcaneNexus/main.py)。只需要独立服务时，参考 [ShotDelivery](examples/ShotDelivery/) 和 `/createmcp`。上述斜杠命令属于 ArcaneNexus 工作台，在别的编程助手里可以直接提供 SDK 目录、示例和自然语言需求。
+已有脚本只需要给 Agent 调用时，先看 [HelloArcaneNexus](examples/HelloArcaneNexus/main.py)。只需要独立服务时，参考 [MCP 接入说明](docs/AgentTools.md) 和 `/createmcp`。上述斜杠命令属于 ArcaneNexus 工作台，在别的编程助手里可以直接提供 SDK 目录、示例和自然语言需求。
 
 ## 工作台功能一览
 
@@ -183,7 +183,7 @@ Windows 安装程序尚未进行代码签名，系统可能提示未知发布者
 | **对象、属性与事件**　把调色板等业务对象开放给脚本或其他工具，提供像素采样、修改和变化通知。 | `plugin.publish` · `Event.emit` | [StudioPalette](examples/StudioPalette/) |
 | **跨插件服务**　声明提供、必需和可选的服务。 | `services.provides / requires / optional` | [服务契约](docs/StableAPI.md) |
 | **代码语言服务**　把文件类型关联到本地 stdio 语言服务器。以 C++ 为例，需要启用代码编辑器并安装 clangd。 | `languageServers` | [ClangdLite](examples/ClangdLite/) |
-| **独立 MCP 服务**　将已有脚本或团队查询工具交给多个客户端复用。也可以在会话里请 Agent 创建或配置 MCP 服务。 | `/createmcp` · `/installmcp` · `stdio` | [ShotDelivery](examples/ShotDelivery/) |
+| **独立 MCP 服务**　将已有脚本或团队查询工具交给多个客户端复用。也可以在会话里请 Agent 创建或配置 MCP 服务。 | `/createmcp` · `/installmcp` · `stdio` | [MCP 接入说明](docs/AgentTools.md) |
 | **会话斜杠命令**　原生插件可同时登记 MCP 服务和命令。配置好 ShotQC 后，选择 /shotqc 会展开可编辑的质检草稿，用户发送后才执行。 | `SessionCommandSystem::Register` · `McpSystem::Register` | Windows Native SDK · ShotQC |
 | **原生页面与绘制**　由插件管理 WinUI 或 ArkUI 控件、渲染器和 GPU 资源。宿主承载页面，控件和设备指针留在所属进程。 | `WorkbenchSystem::RegisterViews` · `WorkbenchExtensions::RegisterViews` | ArkUI · WinUI · GraphicsStudio |
 | **附件图标与查看器**　为特定附件绘制图标，或提供独立的原生查看器。图标与打开文件的操作分别注册。 | `RegisterAttachmentPreviews` · `AddViewers` | Windows · ShotQC |
@@ -332,7 +332,7 @@ python -B arcanenexusdev.py pack examples/FileNotes build/FileNotes.arcplugin --
 | 比较不同语言下的同一工具 | [C++](examples/HelloArcaneNexus/Cpp)、[Python](examples/HelloArcaneNexus) 与 [TypeScript](examples/HelloArcaneNexus/TypeScript) | C++ 工具链、Python 或 TypeScript 编译器与 Node.js |
 | 在标签页中打开文件、交付选区 | [FileNotes](examples/FileNotes) | Python 3.10+ 和 Web 页面 |
 | 公开一个带属性、事件和像素操作的对象 | [StudioPalette](examples/StudioPalette) | Python 3.10+ 标准库 |
-| 为多个客户端提供独立服务 | [镜头交付示例](examples/ShotDelivery) | Python 3.10+ 和独立的 MCP 环境，可选 C++17 编译器 |
+| 为多个客户端提供独立服务 | [MCP 接入说明](docs/AgentTools.md) | 按所选服务准备运行环境和访问凭据 |
 | 为文件后缀接入本机语言服务 | [Clangd Lite](examples/ClangdLite) 和 [清单说明](docs/StableAPI.md) | Python 3.10+ 和已安装到 PATH 的 clangd |
 | 通过稳定的 C 入口添加帮助菜单命令 | [Hello](examples/Hello) | CMake 3.21 或更新版本、支持 C++17 的 x64 编译器 |
 

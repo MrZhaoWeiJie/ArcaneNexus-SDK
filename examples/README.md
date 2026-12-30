@@ -1,15 +1,26 @@
 # 选择一个示例
 
-仓库有 11 个工作台插件示例和 1 个独立 MCP 服务。完整 SDK 还含 GraphicsStudio、ShotQC 源码和 `examples/Packages/` 中的三个已打包示例。下列命令从 [SDK 根目录](../README.md) 的 PowerShell 执行。打包工具保留已有输出，重新打包时请换一个文件名。
+从 [Hello ArcaneNexus](HelloArcaneNexus/main.py) 开始，按同一个选色操作学习页面、工具、绘制和批注。所有命令从 [SDK 根目录](../README.md) 执行。每次打包请使用新的输出文件名。
 
-## 原生示例 · Native examples
+## Hello ArcaneNexus · 选色与批注
 
-| 目标 · Target | 试着改一处 · First change | 交付文件 · Package |
-| --- | --- | --- |
-| HarmonyOS · [NativeCard](NativeCard/Card.cpp) | 修改 `Card::Refresh` 的简略显示，或在 `OpenCard` 查看 `.anxcard` 文件读取与批注逻辑。Customize the compact label or inspect the read-only viewer. | `plugin.arcanenexus`、`libNativeCard.so` |
-| Windows · [ShotCards](ShotCards/ShotCards.cpp) | 修改 `CountFrames`，核对包含首尾的帧数。Change the counting rule, keeping the tool description in sync. | `plugin.arcanenexus`、`ShotCards.dll`、`Locales/` |
+```powershell
+python -B arcanenexusdev.py pack examples/HelloArcaneNexus build/HelloArcaneNexus.arcplugin
+```
 
-从[中英文构建与打包指南](../docs/NativePages.md)下载统一 SDK。用 `new` 生成自己的工程和 ID，保留示例原件。Follow the [native quickstart](../docs/NativePages.md) to build both targets from the same SDK. The HarmonyOS client is still in private testing.
+在插件管理中安装生成的包。打开一个项目会话，从「＋」打开 Hello ArcaneNexus。在色板中点选一格，点击「批注这个颜色」。切到另一格后，从会话批注回跳，原页面应重新选中提交时的色块。再打开第二个标签，观察每个实例独立的选择。Press F8 or use the arrow keys to move through the palette. Annotate a swatch, change colors, then follow the annotation back to the original selection.
+
+| 入口 · Source | 学习内容 · What to look for |
+| --- | --- |
+| [Python](HelloArcaneNexus/main.py) | `view_file` 注册工作页，`@plugin.method` 响应界面，`@plugin.tool` 给 Agent 同一个颜色转换函数。Two callers share one conversion. |
+| [Web](HelloArcaneNexus/Web/main.js) | Canvas 2D 绘制和像素采样，按页面发布元状态。`submitSelection` 固定色块与版本，`onReveal` 校验并定位。Recheck the saved color before revealing it. |
+| [WinUI](HelloArcaneNexus/Windows/HelloWinUI.cpp) | `Query` 提供 V1 页面表。`ElementCompositionPreview` 挂入 Composition 图形，原生按钮切换颜色。The button updates a Composition visual and publishes the current color. |
+| [ArkUI](HelloArcaneNexus/HarmonyOS/Card.cpp) | 节点所有权、标签菜单、批注和恢复。Native node lifetime, tab actions, selection and restore. |
+| [C++](HelloArcaneNexus/Cpp/HelloColor.cpp) · [TypeScript](HelloArcaneNexus/TypeScript/main.mts) | 用不同后端提供同一 `color_hex` 工具。Compare the C function table and worker interfaces. |
+
+两个原生示例共用 [Palette.h](HelloArcaneNexus/Cpp/Palette.h)。在同一标签批注、切色、回跳，观察 `selection` 和 `locate` 如何传递原始 JSON。原生 V1 需要支持此接口的新宿主。The original alpha.2 client predates native page V1.
+
+Web 入口只打包 Python、Web 和语言资源。原生工程由[双端构建指南](../docs/NativePages.md)单独构建，一个包只含目标平台的模块。Windows 和鸿蒙的原生示例共用示例 ID。开发自己的插件请用 `new` 生成新 ID。完整 GPU 渲染和视口嵌入可继续读统一 SDK 的 `examples/GraphicsStudio/`。
 
 ## 从工作台进入
 
@@ -33,23 +44,13 @@ python -B arcanenexusdev.py pack examples/FileNotes build/FileNotes.arcplugin --
 
 | 示例 | 入口 | 预期结果 |
 | --- | --- | --- |
-| [ShotLedger](ShotLedger/main.py) | 在项目会话里询问镜头 SH-017 的灯光交付 | 青岚组，签收单号 `LX-7284-QN`。查询不存在的编号会失败 |
+| [Hello ArcaneNexus](HelloArcaneNexus/main.py) | 在项目中询问 RGB 整数 255 对应的十六进制颜色 | 回执 `{"rgb":255,"hex":"#0000FF"}` |
 | [StudioPalette](StudioPalette/main.py) | 查看公开对象 `palette` 的属性、方法和事件 | 读取 RGBA8 帧中的一个像素，改变 RGB 增益后生成新帧，原帧与透明度保持不变 |
 | [ShotDelivery](ShotDelivery/shot_service.py) | 在 MCP 管理中配置 stdio，或运行[本地检查脚本](ShotDelivery/check_delivery.py) | 1001 到 1024 含尾帧为 24 帧，不含为 23 帧。此目录没有插件清单。依赖及可选 C++ 后端见 [Agent 工具指南](../docs/AgentTools.md) |
 
-### 同一次渲染队列查询，三种实现
+### 颜色转换与多语言
 
-按[构建和打包步骤](../docs/StableAPI.md)选择一种实现。每次只启用本轮要验证的示例，问同一个问题「批次 7319 分到了哪条渲染队列？签收码是多少？」核对调用记录中的插件 ID、参数和回执。三种实现都应返回 `Orchid-7` 和 `RX-4PT9`。
-
-| 实现 | 运行方式 | 值得对照的地方 |
-| --- | --- | --- |
-| [RenderRoutes](RenderRoutes/RenderRoutes.cpp) | C++17，宿主内或独立进程 | 同一份源码通过 `ARCANE_ISOLATED` 切换，两个包共用一个插件 ID |
-| [RenderRoutesPython](RenderRoutesPython/main.py) | Python 独立进程 | 工具函数与公开对象分别登记，可以只使用其中一种能力 |
-| [RenderRoutesTS](RenderRoutesTS/main.mts) | TypeScript 编译成 JavaScript，Node.js 独立进程 | 先用 `tsc` 生成清单指定的 `main.mjs`。后台类型在 [worker.d.mts](../JavaScript/worker.d.mts)，页面类型在 [arcane.d.ts](../JavaScript/arcane.d.ts) |
-
-### 同一插件切换语言
-
-三个 RenderRoutes 示例都在清单中声明 `localization`，默认使用 `en-US`。打包时 `arcanenexusdev.py pack` 自动收录声明的 JSON 文件。TypeScript 编译只会生成脚本，还需把清单和整个 `Locales` 目录复制到脚本旁。启用示例后，切换工作台语言再查询同一批次。插件的管理页名称和查询进度随之切换，队列名和签收码保持原值。
+按[构建步骤](../docs/StableAPI.md)选用上面的 Python、C++ 或 TypeScript 后端。用同一输入核对 `color_hex` 的来源、进度和结果。切换中英文后，进度会变化，颜色值保持一致。打包 TypeScript 时连同编译所得的 `main.mjs`、清单和 `Locales` 目录一起交付。
 
 | 接入点 | 初始读取与后续切换 |
 | --- | --- |

@@ -2,7 +2,7 @@
     "id": "example.sdk.hello",
     "name": "SDK Hello",
     "description": "Log a local greeting from Help > SDK Hello. No project files are changed.",
-    "version": "1.0.0-alpha.2",
+    "version": "1.0.0-alpha.3",
     "sdkVersion": 1,
     "platforms": [],
     "module": "$<TARGET_FILE_NAME:Hello>"

@@ -1,0 +1,9 @@
+{
+  "example.hello.web.Name": "Hello ArcaneNexus · Web",
+  "example.hello.web.Category": "SDK examples",
+  "example.hello.web.Description": "Convert a 24-bit RGB value to a hex color.",
+  "example.hello.web.Usage": "Open the palette from +, select a color and annotate it.",
+  "example.hello.web.Convert": "Converting RGB",
+  "example.hello.web.Invalid": "Expected an integer from 0 to 16777215.",
+  "Workbench.View.example.hello.web.palette": "Hello ArcaneNexus"
+}

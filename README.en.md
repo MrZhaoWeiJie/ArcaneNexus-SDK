@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · **English**
 
-**[Windows prerelease and SDKs](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases) · [Native quickstart](docs/NativePages.md) · [Website](https://arcanenexus.cn/en/) · [Examples](examples/README.md) · [Developer guide](docs/StableAPI.md) · [MITNC-1.0](LICENSE)**
+**[Release notes and compatibility](CHANGELOG.md) · [Windows prerelease and SDKs](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases) · [Native quickstart](docs/NativePages.md) · [Website](https://arcanenexus.cn/en/) · [Examples](examples/README.md) · [Developer guide](docs/StableAPI.md) · [MITNC-1.0](LICENSE)**
 
 **ArcaneNexus is a free desktop AI workbench.** Register a single function as an agent tool, or bring in an interactive view where people can inspect the result, ask for changes and take control.
 
@@ -10,7 +10,9 @@
 
 [![Watch the ArcaneNexus workbench demo on YouTube](docs/screenshots/tour-en.jpg)](https://youtu.be/vQT4G9HcQ1o)
 
-**1.0.0-alpha.2** · Download the Windows x64 client or build and package plugins independently for Windows WinUI and HarmonyOS ArkUI. The HarmonyOS client is in private testing.
+**1.0.0-alpha.3** · Download the Windows x64 client or build and package plugins independently for Windows WinUI and HarmonyOS ArkUI. The HarmonyOS client is in private testing.
+
+**Start with a sample** · [Hello ArcaneNexus](examples/README.md) demonstrates native views, a web canvas and annotation reveal. Its [native page C interface V1](docs/NativePages.md) requires the alpha.3 host and SDK or later. For the original alpha.2 client, build against its original SDK.
 
 ## Same file, two tabs. Which one should the agent change?
 
@@ -22,7 +24,7 @@ ArcaneNexus assigns each tab a unique `page_instance_id`. Use it to target a vie
 | --- | --- |
 | An agent tool backed by an existing function | Compare [the same lookup in Python, TypeScript and C++](examples/README.md) |
 | A page where users can select something and ask the agent to act | See [ProjectPulse](examples/ProjectPulse/Web/main.js) for page state and [FileNotes](examples/FileNotes/page.html) for selections, navigation and agent actions |
-| A native C++ interface | Follow the [native quickstart](docs/NativePages.md) to build [NativeCard](examples/NativeCard/Card.cpp) for HarmonyOS or [ShotCards](examples/ShotCards/ShotCards.cpp) for Windows. The SDK includes the GraphicsStudio source for Windows |
+| A native C++ interface | Build a [WinUI visual](examples/HelloArcaneNexus/Windows/HelloWinUI.cpp) or an [ArkUI tab](examples/HelloArcaneNexus/HarmonyOS/Card.cpp) with the [native guide](docs/NativePages.md) |
 
 In-process C++ plugins can call host functions directly. Worker plugins and web pages use communication channels provided by the SDK. You can connect a tool without starting a local server, and keep any protocols your external software already uses.
 
@@ -38,13 +40,13 @@ When upgrading from alpha.1, rebuild WinUI page plugins that use ABI 3. The base
 
 | Download | Use it for |
 | --- | --- |
-| [Windows x64 installer](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.2/ArcaneNexus-1.0.0-alpha.2-Windows-x64-Setup.exe) | Standard installation, shortcuts and in-place upgrades |
-| [Windows x64 portable ZIP](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.2/ArcaneNexus-1.0.0-alpha.2-Windows-x64-Portable.zip) | Extract to a new writable folder and run `ArcaneNexus.exe` |
-| [Cross-platform plugin SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.2/ArcaneNexus-1.0.0-alpha.2-SDK.zip) | One package for Windows and HarmonyOS with Release libraries, examples, an agent skill and the packer |
+| [Windows x64 installer](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.3/ArcaneNexus-1.0.0-alpha.3-Windows-x64-Setup.exe) | Standard installation, shortcuts and in-place upgrades |
+| [Windows x64 portable ZIP](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.3/ArcaneNexus-1.0.0-alpha.3-Windows-x64-Portable.zip) | Extract to a new writable folder and run `ArcaneNexus.exe` |
+| [Cross-platform plugin SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.3/ArcaneNexus-1.0.0-alpha.3-SDK.zip) | One package for Windows and HarmonyOS with Release libraries, examples, an agent skill and the packer |
 
 **Running ArcaneNexus?** Choose either Windows download. To update the portable edition, exit the app and extract the new ZIP to a fresh folder. Settings, credentials and conversation history stay in user and project locations when you move the program folder. The HarmonyOS client remains in private testing.
 
-**Writing a plugin?** Extract the unified SDK to `SDK/` and run `python arcanenexusdev.py help new` at its root. Link WinUI against `Native/Windows/` and ArkUI against `Native/HarmonyOS/`. Scripts, web views and C plugins use the root SDK. Running native pages requires a matching client and device permissions.
+**Writing a plugin?** Extract the unified SDK to `SDK/` and run `python arcanenexusdev.py help new` at its root. Use the WinUI build files in `Native/Windows/` or the ArkUI build files in `Native/HarmonyOS/`. Scripts, web views and C plugins use the root SDK. Running native pages requires a matching client and device permissions.
 
 Compare `Get-FileHash -Algorithm SHA256 -LiteralPath .\filename` with the digest beside that file on GitHub. The SDK includes a per-file `MANIFEST.sha256`.
 
@@ -52,7 +54,7 @@ The Windows installer is unsigned. Windows may warn about the publisher or block
 
 **Updating the workbench**　Starting with `1.0.0-alpha.1`, standalone installations check daily. Choose **Help → Check for updates** to check manually or turn off automatic checks. Download the indicated GitHub release, save your work, quit ArcaneNexus and disconnect the browser extension. Run the new installer without uninstalling first. If you have `1.0.0-alpha`, download the first update manually. Microsoft Store installations update through the Store.
 
-Both page interfaces use ABI 6. Each platform has its own `SDKInfo.json` with toolchain, runtime and interface details. HarmonyOS uses stable Native SDK `26.0.1.130` with link libraries for `arm64-v8a` and `x86_64`.
+**Upgrades** · New native pages use `arcane.page.native/1`, a C function table with platform UI handles and JSON messages. Routine updates preserve that contract. Existing alpha.2 C++ pages still require ABI 6 and their platform fingerprint. Major API changes, dependencies, architecture or OS signing policy can require a plugin update.
 
 ## Connect a model
 
@@ -71,7 +73,7 @@ Give an external coding agent the SDK root and ask it to read the [plugin develo
 
 With the unified SDK, try this HarmonyOS request.
 
-> Build a native HarmonyOS tab that shows the current workspace and lets me switch to a compact view. Use NativeCard as a starting point. Deliver the project and an ARM64 .arcplugin. Skip installation.
+> Use Hello ArcaneNexus as a starting point. Create an ArkUI tab that displays a color and lets me annotate it. Deliver the project and an ARM64 plugin without installing it.
 
 In a main project conversation on Windows or HarmonyOS, type **`/createplugin`**, a space and your request. You can also type `/` and select **Build and install or update a plugin**. Selecting the command fills in a draft. Work starts when you send it.
 
@@ -97,7 +99,7 @@ Use a project-relative path. Starting with `1.0.0-alpha.1`, new plugins are enab
 
 **Updating the same plugin** — Ask the agent to keep the manifest `id` unchanged and request an update after rebuilding. To update manually, under **Settings → Plugins**, find the installed plugin and choose **⋯ → Update from file**. Select the new package. Its version and filename can change. You can update without uninstalling, and the plugin keeps its enabled or disabled state. **Reload** reads the installed copy.
 
-If you only need an agent to call a script, start with [ShotLedger](examples/ShotLedger/main.py). For a standalone service, see [ShotDelivery](examples/ShotDelivery/) and `/createmcp`. These slash commands belong to ArcaneNexus. In another coding assistant, provide the SDK directory, an example and your request in plain language.
+If you only need an agent to call a script, start with [HelloArcaneNexus](examples/HelloArcaneNexus/main.py). For a standalone service, see [ShotDelivery](examples/ShotDelivery/) and `/createmcp`. These slash commands belong to ArcaneNexus. In another coding assistant, provide the SDK directory, an example and your request in plain language.
 
 ## What you can do in the workbench
 
@@ -159,28 +161,30 @@ Expand each group for features and requirements in Windows x64 Alpha 1.0. Model 
 
 </details>
 
+**New in 1.0.0-alpha.3.** Tools and opted-in views can use the [resource service](docs/StableAPI.md) to search the current project and read versioned files. Web and native tabs can [expose their own actions](docs/AgentTools.md) to the agent on a specific live instance. Check for these capabilities at runtime when supporting older hosts.
+
 ## What can a plugin register?
 
 Start with an operation that returns a result you can verify. Add a page, selections or services as needed. If you already have a renderer or computing library, you can start with a native example.
 
 | Capability | Registration and calls | Example |
 | --- | --- | --- |
-| **Agent tools** · Let an agent look up a lighting receipt by shot ID. Describe the arguments and purpose, handle cancellation and return structured data. | `@plugin.tool` · `tools` · `ARCANE_PLUGIN_TOOLS_V1` | [ShotLedger](examples/ShotLedger/) · [RenderRoutes](examples/RenderRoutes/) |
+| **Agent tools** · Expose an RGB conversion to your agent and reuse it in a web tab. | `@plugin.tool` · `ARCANE_PLUGIN_TOOLS_V1` | [Hello ArcaneNexus](examples/HelloArcaneNexus/main.py) |
 | **Workbench commands** · Use a slot to place an action in Help, navigation, project actions or the message composer. Several entries can call one handler. | `@plugin.command` · `menu / navigation / project / composer` | [ProjectPulse](examples/ProjectPulse/) |
 | **Web tabs** · Bundle HTML, CSS and JavaScript. Open a project panel on demand and call the plugin backend through the host. | `plugin.view_file` · `anx.OpenView` · `arcane.invoke` | [ProjectPulse](examples/ProjectPulse/) |
 | **File handlers** · Map extensions and entry IDs to registered pages in the manifest. One Markdown file can open in a reader or an editor. | `fileHandlers` · `arcane.file.read` · `submitDraft` · `onCommit` | [FileNotes](examples/FileNotes/) |
 | **Selections, annotations and navigation** · Send a versioned selection to a conversation. Define the JSON payload and check the source revision before navigating back. | `arcane.view.submitSelection` · `onReveal` · `read_annotation` | [FileNotes](examples/FileNotes/) |
 | **Page shortcuts** · Scope commands to a page or editing mode. Let F8 perform different actions on different pages and allow users to rebind it. | `plugin.shortcut` · `arcane.view.setMode` · `onShortcut` | [ProjectPulse](examples/ProjectPulse/) |
 | **App and project settings** · Share the default tab across projects and save file path display options separately for each project. | `plugin.settings` · `settings` | [ProjectPulse](examples/ProjectPulse/) |
-| **Language resources** · Bundle translations and declare the default and supported locales. The host notifies active plugins of language changes and withdraws registrations on disable. | `textKey` · `localization.default` · `localization.resources` | [ProjectPulse](examples/ProjectPulse/) · [RenderRoutesTS](examples/RenderRoutesTS/) |
+| **Language resources** · Bundle translations and declare the default and supported locales. The host notifies active plugins of language changes and withdraws registrations on disable. | `textKey` · `localization.default` · `localization.resources` | [ProjectPulse](examples/ProjectPulse/) · [HelloArcaneNexus/TypeScript](examples/HelloArcaneNexus/TypeScript/) |
 | **Background tasks and page events** · Report progress to the calling page, handle cancellation and subscribe to declared workspace changes. | `@plugin.method` · `@plugin.task` · `arcane.startTask` · `arcane.on` | [ProjectPulse](examples/ProjectPulse/) |
 | **Objects, properties and events** · Expose objects such as a color palette to scripts and tools. Sample pixels, adjust colors and notify listeners of changes. | `plugin.publish` · `Event.emit` | [StudioPalette](examples/StudioPalette/) |
-| **Cross-plugin services** · Declare provided, required and optional services. Share objects across languages. Local function tables stay in one process. | `services.provides / requires / optional` · `object / local` | [RenderRoutesTS](examples/RenderRoutesTS/) · [RenderRoutes](examples/RenderRoutes/) |
+| **Cross-plugin services** · Declare required and optional services. | `services.provides / requires / optional` | [Service contracts](docs/StableAPI.md) |
 | **Language servers** · Associate file types with a local stdio language server. For C++, enable the code editor and install clangd. | `languageServers` | [ClangdLite](examples/ClangdLite/) |
 | **Standalone MCP servers** · Share a script or team query with multiple clients. An agent can help build and configure the server. | `/createmcp` · `/installmcp` · `stdio` | [ShotDelivery](examples/ShotDelivery/) |
 | **Conversation slash commands** · A native plugin can register both an MCP server and a command. Once ShotQC is configured, selecting `/shotqc` drafts an inspection request. You review and send it. | `SessionCommandSystem::Register` · `McpSystem::Register` | Windows Native SDK · ShotQC |
-| **Native pages and rendering** · Manage WinUI or ArkUI controls, a renderer and GPU resources in a hosted page. Controls and device pointers stay in their owning process. | `WorkbenchSystem::RegisterViews` · `WorkbenchExtensions::RegisterViews` | HarmonyOS NativeCard · Windows GraphicsStudio |
-| **Attachment icons and viewers** · Draw custom attachment icons or provide a native viewer. Register the icon and file-opening action separately. | `RegisterAttachmentPreviews` · `AddViewers` | Windows Native SDK · ShotCards |
+| **Native pages and rendering** · Manage WinUI or ArkUI controls, a renderer and GPU resources in a hosted page. Controls and device pointers stay in their owning process. | `WorkbenchSystem::RegisterViews` · `WorkbenchExtensions::RegisterViews` | ArkUI · WinUI · GraphicsStudio |
+| **Attachment icons and viewers** · Draw custom attachment icons or provide a native viewer. Register the icon and file-opening action separately. | `RegisterAttachmentPreviews` · `AddViewers` | Windows · ShotQC |
 
 **Open a tab from navigation**
 
@@ -207,9 +211,9 @@ The registered page and the navigation command use the same page ID, `overview`.
 
 **Choose the right interface**
 
-- Use Python or TypeScript for background tools, web panels and tasks. For a C or C++ library, see [Hello](examples/Hello/) and [RenderRoutes](examples/RenderRoutes/). The [examples directory](examples/README.md) compares three implementations of the same tool.
+- Use Python or TypeScript for background tools, web panels and tasks. For a C or C++ library, see [Hello](examples/Hello/) and [HelloColor](examples/HelloArcaneNexus/Cpp/). The [examples directory](examples/README.md) compares three implementations of the same tool.
 - A `composer` button, an agent tool and a command that fills a draft such as `/shotqc` are separate entry points. Custom slash commands cannot replace built-in commands, send messages automatically or grant extra permissions. Configure the inspection service before using ShotQC.
-- In the SDK, `examples/` includes ShotCards, ShotQC and GraphicsStudio for Windows and NativeCard for HarmonyOS. Three sample packages are available in `examples/Packages/`.
+- The full SDK includes Hello ArcaneNexus, ShotQC and GraphicsStudio. The step-by-step example covers Web, WinUI and ArkUI. The prebuilt Web sample is in `examples/Packages/`.
 - Users configure model connections in Settings. Connect other systems through tools, objects or MCP servers. The public SDK currently has no dedicated registration API for a new model protocol or messaging platform.
 
 ## Annotations that identify exactly what you mean
@@ -247,18 +251,18 @@ Graphics Studio is a bundled example of a native plugin. Its 2D canvas and Model
 
 ## What’s in the SDK?
 
-This repository includes plugin development tools, six public headers, eleven plugin examples and one standalone MCP server. You can package plugins and run offline tests without the desktop app. For interactive use, install the workbench version listed under `hostVersion` in [SDKInfo.json](SDKInfo.json). The interface protocol is 1.0. Set `sdkVersion` to the integer `1` in the manifest.
+This repository includes plugin development tools, six public headers, the Hello ArcaneNexus tutorial and additional examples and one standalone MCP server. You can package plugins and run offline tests without the desktop app. For interactive use, install the workbench version listed under `hostVersion` in [SDKInfo.json](SDKInfo.json). The interface protocol is 1.0. Set `sdkVersion` to the integer `1` in the manifest.
 
 ## Run a first example
 
-Open PowerShell at the repository root. Python 3.10 or later is enough to package this read-only lookup tool.
+Start with the Web example. Run these commands at the SDK root with Python 3.10+.
 
 ```powershell
-python -B arcanenexusdev.py pack examples/ShotLedger build/ShotLedger.arcplugin
-python -B -m unittest discover -s Tests -p "PythonWorker.py" -k shot_ledger -v
+python -B arcanenexusdev.py pack examples/HelloArcaneNexus build/HelloArcaneNexus.arcplugin
+python -B -m unittest discover -s Tests -p "PythonWorker.py" -k palette_tool -v
 ```
 
-The second command starts and stops the tool locally and checks its response without contacting a model. After installing and enabling the plugin, ask in a project conversation, “Which team signed for the lighting delivery on SH-017, and what is the receipt number?” The sample ledger should return `青岚组` (Qinglan team) and `LX-7284-QN`. Inspect the tool call to confirm where the answer came from.
+Install the plugin and open Hello ArcaneNexus from + in a project. Pick a swatch, annotate it, choose another, then follow the annotation back to the original color. The example registers a Web page, draws with Canvas 2D and exposes a color tool to the agent. See the [native guide](docs/NativePages.md) for WinUI Composition and ArkUI.
 
 ### Create a plugin project
 
@@ -304,12 +308,12 @@ You can organize your source tree freely. Place `plugin.arcanenexus` at the root
 | --- | --- | --- | --- |
 | Python | `python` | `main.py` | Prepare the script and any supporting files |
 | TypeScript | `javascript` | `main.mjs` | Compile `.mts` to `.mjs` first. The host also accepts `.js` and `.cjs` |
-| C++ on Windows | `native` or `native-process` | `RenderRoutes.dll` | Build the DLL for the host architecture |
-| C++ on HarmonyOS | `native` or `native-process` | `libRenderRoutes.so` | Build for the target ABI and sign the library as required |
+| C++ on Windows | `native` or `native-process` | `HelloColor.dll` | Build the DLL for the host architecture |
+| C++ on HarmonyOS | `native` or `native-process` | `libHelloColor.so` | Build for the target ABI and sign the library as required |
 
 For C++ projects, pass `--runtime native-process` to `new` to run in a separate process. The default is `native`. Both require the device to permit loading the library.
 
-See the [RenderRoutes build instructions](docs/StableAPI.md). The packer creates a new ZIP-format `.arcplugin` and includes the manifest, entry point, declared language resources and supported static files in `Web/`. Add other files individually with `--include`. For example, FileNotes stores its page at the root.
+See the [HelloColor build instructions](docs/StableAPI.md). The packer creates a new ZIP-format `.arcplugin` and includes the manifest, entry point, declared language resources and supported static files in `Web/`. Add other files individually with `--include`. For example, FileNotes stores its page at the root.
 
 ```powershell
 python -B arcanenexusdev.py pack examples/FileNotes build/FileNotes.arcplugin --include page.html
@@ -322,8 +326,8 @@ Choose **Install or update from file** in plugin management and select the new p
 | Your goal | Example | Requirements |
 | --- | --- | --- |
 | Build an HTML, CSS and JavaScript UI with Python for project data and cancellable tasks | [ProjectPulse](examples/ProjectPulse) | Python 3.10+ with the standard library |
-| Look up lighting deliveries and render batches from a project conversation | [ShotLedger](examples/ShotLedger) and [RenderRoutes](examples/RenderRoutes) | Python 3.10+ with the standard library, or CMake 3.21+ and an x64 C++17 compiler |
-| Compare the same tool across languages | [C++](examples/RenderRoutes), [Python](examples/RenderRoutesPython) and [TypeScript](examples/RenderRoutesTS) | A C++ toolchain, Python, or a TypeScript compiler and Node.js |
+| Register an interactive palette with selection and reveal | [Hello ArcaneNexus](examples/HelloArcaneNexus) | Python 3.10+ and Web |
+| Compare the same tool across languages | [C++](examples/HelloArcaneNexus/Cpp), [Python](examples/HelloArcaneNexus) and [TypeScript](examples/HelloArcaneNexus/TypeScript) | A C++ toolchain, Python, or a TypeScript compiler and Node.js |
 | Open a file in a tab and share a selection | [FileNotes](examples/FileNotes) | Python 3.10+ and a web page |
 | Expose an object with properties, events and pixel operations | [StudioPalette](examples/StudioPalette) | Python 3.10+ with the standard library |
 | Share a standalone server across clients | [ShotDelivery](examples/ShotDelivery) | Python 3.10+ and an MCP environment, optionally a C++17 compiler |
@@ -346,7 +350,7 @@ Further reading includes [creating and packaging](docs/Python插件快速开发.
 
 See [StudioPalette](examples/StudioPalette/main.py) to expose objects, properties and methods to scripts. Scripts can call them in a local loop or combine them with tools.
 
-Read [ShotLedger](examples/ShotLedger/main.py) to see how to describe a tool and its arguments, report progress and respond to cancellation. For C++, follow the [tool development guide](docs/AgentTools.md) to build RenderRoutes and look up render batch 7319. Both examples work as tool-only plugins. Their tools follow the plugin’s enabled state and require no separate MCP configuration.
+Read [the Web backend](examples/HelloArcaneNexus/main.py) to see the page method and Agent tool share a single conversion. Compare [the C++ and TypeScript implementations](docs/StableAPI.md).
 
 ## Build Hello with CMake
 
@@ -360,11 +364,11 @@ cmake --build build/HelloMenu --config Release
 
 Install `build/HelloMenu/package/Release/plugin.arcanenexus`, enable it and choose **Help → SDK Hello**. Look for `example.greet` in the host log. Other CMake projects can use `find_package(ArcaneNexusPluginSDK 1.0 CONFIG REQUIRED)` and `ArcaneNexus::PluginSDK`. See the [C and C++ guide](docs/StableAPI.md).
 
-Hello runs inside the workbench. For an independent process, see the [RenderRoutes build options](examples/RenderRoutes/CMakeLists.txt). Only install plugins you trust. When distributing a plugin, put `plugin.arcanenexus` at the archive root and include the applicable license notices. Keep keys, account information and private project data out of the package.
+Hello runs inside the workbench. For an independent process, see the [HelloColor build options](examples/HelloArcaneNexus/Cpp/CMakeLists.txt). Only install plugins you trust. When distributing a plugin, put `plugin.arcanenexus` at the archive root and include the applicable license notices. Keep keys, account information and private project data out of the package.
 
 ## Check the SDK locally
 
-You can run each group separately. The JavaScript tests use Node.js with its built-in test runner. The CMake C test host loads the Hello and RenderRoutes libraries and checks commands, tool calls, results and cancellation. Check menus, windows and authorization flows in the workbench itself.
+You can run each group separately. The JavaScript tests use Node.js with its built-in test runner. The CMake C test host loads the Hello and HelloColor libraries and checks commands, tool calls, results and cancellation. Check menus, windows and authorization flows in the workbench itself.
 
 ```powershell
 python -B -m unittest discover -s Tests -p "*.py" -v

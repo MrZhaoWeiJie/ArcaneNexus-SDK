@@ -2,7 +2,7 @@
 
 **简体中文** · [English](README.en.md)
 
-**[下载 Windows 预发布版和 SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases)　·　[原生插件快速开始](docs/NativePages.md)　·　[官网](https://arcanenexus.cn/)　·　[插件示例](examples/README.md)　·　[开发指南](docs/StableAPI.md)　·　[MITNC-1.0](LICENSE)**
+**[版本更新与兼容说明](CHANGELOG.md)　·　[下载 Windows 预发布版和 SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases)　·　[原生插件快速开始](docs/NativePages.md)　·　[官网](https://arcanenexus.cn/)　·　[插件示例](examples/README.md)　·　[开发指南](docs/StableAPI.md)　·　[MITNC-1.0](LICENSE)**
 
 **玄枢是免费的桌面 AI 工作台。** 你可以把一个函数注册给 Agent，也可以把整套工作界面接进来，让用户在原处查看结果、继续提要求或随时接手。
 
@@ -10,7 +10,9 @@
 
 [![玄枢工作台中文演示，点击前往哔哩哔哩观看](docs/screenshots/tour-zh.jpg)](https://www.bilibili.com/video/BV1yb2TzbEwt/)
 
-**1.0.0-alpha.2**　Windows x64 客户端可下载。Windows WinUI 和鸿蒙 ArkUI 插件均可独立开发、编译和打包。鸿蒙客户端仍在内部测试。
+**1.0.0-alpha.3**　Windows x64 客户端可下载。Windows WinUI 和鸿蒙 ArkUI 插件均可独立开发、编译和打包。鸿蒙客户端仍在内部测试。
+
+**从示例开始**　[Hello ArcaneNexus](examples/README.md) 展示原生页面、Web 绘制和批注回跳。原生示例使用 alpha.3 新增的 [页面 C 接口 V1](docs/NativePages.md)，原版 alpha.2 客户端和 SDK 不含此入口。面向 alpha.2 发布插件请用其原版 SDK。
 
 ## 同一个文件开了两次，Agent 怎么知道要改哪一页？
 
@@ -22,7 +24,7 @@
 | --- | --- |
 | 把已有函数交给 Agent | 用 Python、TypeScript 或 C++ 声明参数和工具回调。参考[同一项查询的三种实现](examples/README.md) |
 | 让用户在页面上选择，再交给 Agent | 看 [ProjectPulse](examples/ProjectPulse/Web/main.js) 如何发布页面状态，再看 [FileNotes](examples/FileNotes/page.html) 如何提交选区、回跳和响应页面操作 |
-| 用 C++ 接入原生界面 | 按[原生插件快速开始](docs/NativePages.md)构建鸿蒙 [NativeCard](examples/NativeCard/Card.cpp) 或 Windows [ShotCards](examples/ShotCards/ShotCards.cpp)。统一 SDK 还包含 GraphicsStudio 的 Windows 渲染示例源码 |
+| 嵌入原生界面 | 按照[原生指南](docs/NativePages.md)构建 [WinUI 合成图形](examples/HelloArcaneNexus/Windows/HelloWinUI.cpp) 或 [ArkUI 工作标签](examples/HelloArcaneNexus/HarmonyOS/Card.cpp) |
 
 进程内 C++ 插件可以通过函数调用与宿主交互。独立进程插件和 Web 页面使用 SDK 提供的通信通道。只为接入 Agent，无需另起本地服务。连接外部软件时，仍可沿用它已有的接口。
 
@@ -38,13 +40,13 @@
 
 | 选择下载 | 用途 |
 | --- | --- |
-| [Windows x64 安装版](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.2/ArcaneNexus-1.0.0-alpha.2-Windows-x64-Setup.exe) | 常规安装、创建快捷方式和原位升级 |
-| [Windows x64 免安装 ZIP](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.2/ArcaneNexus-1.0.0-alpha.2-Windows-x64-Portable.zip) | 解压到新的可写文件夹后运行 `ArcaneNexus.exe`，数据仍保存在用户和项目目录 |
-| [跨平台插件 SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.2/ArcaneNexus-1.0.0-alpha.2-SDK.zip) | Windows 和鸿蒙共用一个开发包，含两端 Release 接口、示例、Skill 和打包工具 |
+| [Windows x64 安装版](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.3/ArcaneNexus-1.0.0-alpha.3-Windows-x64-Setup.exe) | 常规安装、创建快捷方式和原位升级 |
+| [Windows x64 免安装 ZIP](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.3/ArcaneNexus-1.0.0-alpha.3-Windows-x64-Portable.zip) | 解压到新的可写文件夹后运行 `ArcaneNexus.exe`，数据仍保存在用户和项目目录 |
+| [跨平台插件 SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.3/ArcaneNexus-1.0.0-alpha.3-SDK.zip) | Windows 和鸿蒙共用一个开发包，含两端 Release 接口、示例、Skill 和打包工具 |
 
 **只需要运行工作台时**，在上表前两项中任选一个。升级免安装版请先退出工作台，把新版解压到新的文件夹。免安装版不会把个人设置、凭据和历史会话随程序目录迁移。鸿蒙客户端仍在内部测试。
 
-**开发插件时**，把统一 SDK 解压到 `SDK/`。在根目录运行 `python arcanenexusdev.py help new`。WinUI 链接 `Native/Windows/`，ArkUI 链接 `Native/HarmonyOS/`。脚本、Web 页面和普通 C 接口继续使用根目录。运行原生页面需要对应的客户端和设备权限。
+**开发插件时**，把统一 SDK 解压到 `SDK/`。在根目录运行 `python arcanenexusdev.py help new`。WinUI 的配套构建文件在 `Native/Windows/`，ArkUI 的在 `Native/HarmonyOS/`。脚本、Web 页面和普通 C 接口继续使用根目录。运行原生页面需要对应的客户端和设备权限。
 
 可用 `Get-FileHash -Algorithm SHA256 -LiteralPath .\文件名` 和 GitHub 发布页上同名文件的摘要核对下载。SDK 内含逐文件校验清单 `MANIFEST.sha256`。
 
@@ -52,7 +54,7 @@ Windows 安装程序尚未进行代码签名，系统可能提示未知发布者
 
 **更新工作台**　从 `1.0.0-alpha.1` 开始，独立安装版每天自动检查一次，也可在「帮助 → 检查更新」手动查询或关闭自动检查。找到新版后，前往 GitHub 下载对应版本，保存工作、退出玄枢并断开浏览器连接，直接运行新版安装程序。无需先卸载。`1.0.0-alpha` 用户第一次升级需手动下载。Microsoft Store 安装版通过商店更新。
 
-两端的原生页面 ABI 均为 6。各平台的 `SDKInfo.json` 记录工具链、运行库和接口指纹。鸿蒙使用正式版 Native SDK `26.0.1.130`，包含 `arm64-v8a` 和 `x86_64` 链接库。
+**升级兼容**　新页面可查询 `arcane.page.native/1`，插件和宿主只交换 C 函数表、原生控件句柄与 JSON。常规客户端更新保留这份契约。alpha.2 的 C++ 页面仍按各自的 ABI 6 和完整指纹加载。依赖、架构、系统签名要求或接口发生重大变化时，可能需要升级插件。
 
 ## 连接模型
 
@@ -73,7 +75,7 @@ Windows 安装程序尚未进行代码签名，系统可能提示未知发布者
 
 解压统一 SDK 后，也可以把下面的鸿蒙开发任务交给 Agent。
 
-> 帮我做一个鸿蒙原生工作标签，显示当前工作区，允许用户切换简略视图。参考 SDK 里的 NativeCard，给我工程和 ARM64 的 .arcplugin，先不安装。
+> 参考 Hello ArcaneNexus 做一个鸿蒙原生工作标签，显示当前颜色，支持切换和批注。给我工程和 ARM64 插件包，先不安装。
 
 在 Windows 或鸿蒙工作台的项目主会话里，输入 **`/createplugin`**，空一格后写需求。也可以先输入 `/`，选择「开发并安装或更新插件」。选中命令只会填入草稿，发送后才开始。
 
@@ -99,7 +101,7 @@ Windows 安装程序尚未进行代码签名，系统可能提示未知发布者
 
 **更新同一个插件**　让 Agent 保留清单里的 `id`，修改后重新打包并申请更新。也可以在「设置 → 插件管理」找到原插件，选择「⋯ → 从本地更新」并选中新包。版本号和包名都可以改变，无需先卸载。更新会保留启用或停用状态。「重新加载」只会重新读取已经安装的副本。
 
-已有脚本只需要给 Agent 调用时，先看 [ShotLedger](examples/ShotLedger/main.py)。只需要独立服务时，参考 [ShotDelivery](examples/ShotDelivery/) 和 `/createmcp`。上述斜杠命令属于 ArcaneNexus 工作台，在别的编程助手里可以直接提供 SDK 目录、示例和自然语言需求。
+已有脚本只需要给 Agent 调用时，先看 [HelloArcaneNexus](examples/HelloArcaneNexus/main.py)。只需要独立服务时，参考 [ShotDelivery](examples/ShotDelivery/) 和 `/createmcp`。上述斜杠命令属于 ArcaneNexus 工作台，在别的编程助手里可以直接提供 SDK 目录、示例和自然语言需求。
 
 ## 工作台功能一览
 
@@ -161,28 +163,30 @@ Windows 安装程序尚未进行代码签名，系统可能提示未知发布者
 
 </details>
 
+**1.0.0-alpha.3 新增**　工具和已声明查询的功能页可以通过[资源服务](docs/StableAPI.md)查目录、筛选文件和按版本读取内容。Web 与原生功能页可以[登记自己的页面操作](docs/AgentTools.md)，让 Agent 在已经打开的实例上工作。仍需支持 alpha.2 时，请在调用前查询目标宿主的能力。
+
 ## 插件能注册什么
 
 先让一项业务操作返回可验证的结果，再按需提供页面、选区和其他服务。已经有自己的渲染器或计算库时，可以直接从对应的原生示例入手。
 
 | 想提供的能力 | 注册与调用入口 | 参考实现 |
 | --- | --- | --- |
-| **Agent 工具**　给 Agent 一个可按需调用的查询，例如按镜头号查灯光签收单。声明参数和用途，处理取消，返回结构化结果。 | `@plugin.tool` · `tools` · `ARCANE_PLUGIN_TOOLS_V1` | [ShotLedger](examples/ShotLedger/) · [RenderRoutes](examples/RenderRoutes/) |
+| **Agent 工具**　注册一个颜色转换函数，让工作页与会话调用同一逻辑。 | `@plugin.tool` · `ARCANE_PLUGIN_TOOLS_V1` | [Hello ArcaneNexus](examples/HelloArcaneNexus/main.py) |
 | **工作台入口**　用 slot 选择帮助菜单、导航栏、项目操作区或会话输入工具区。让多个入口调用同一个方法。 | `@plugin.command` · `menu / navigation / project / composer` | [ProjectPulse](examples/ProjectPulse/) |
 | **Web 标签页**　把 HTML、CSS 和 JavaScript 随包提供，按需打开项目面板。页面通过宿主调用插件后台。 | `plugin.view_file` · `anx.OpenView` · `arcane.invoke` | [ProjectPulse](examples/ProjectPulse/) |
 | **文件打开方式**　在清单中把后缀和入口 ID 绑定到已注册页面。同一份 Markdown 可以由阅读器或编辑器打开。 | `fileHandlers` · `arcane.file.read` · `submitDraft` · `onCommit` | [FileNotes](examples/FileNotes/) |
 | **选区、批注与回跳**　把选区和版本交给指定会话。插件定义 JSON 内容，并在回跳时检查源文件版本。 | `arcane.view.submitSelection` · `onReveal` · `read_annotation` | [FileNotes](examples/FileNotes/) |
 | **页面快捷键**　给页面和编辑模式登记命令，让 F8 在不同页面执行不同操作，用户可以改键。 | `plugin.shortcut` · `arcane.view.setMode` · `onShortcut` | [ProjectPulse](examples/ProjectPulse/) |
 | **应用与项目设置**　默认页可以对所有项目生效，文件路径的显示偏好可以按项目保存。 | `plugin.settings` · `settings` | [ProjectPulse](examples/ProjectPulse/) |
-| **多语言资源**　随包提供词条，声明默认语言和支持的语言。宿主在切换时通知插件，停用后撤回登记。 | `textKey` · `localization.default` · `localization.resources` | [ProjectPulse](examples/ProjectPulse/) · [RenderRoutesTS](examples/RenderRoutesTS/) |
+| **多语言资源**　随包提供词条，声明默认语言和支持的语言。宿主在切换时通知插件，停用后撤回登记。 | `textKey` · `localization.default` · `localization.resources` | [ProjectPulse](examples/ProjectPulse/) · [HelloArcaneNexus/TypeScript](examples/HelloArcaneNexus/TypeScript/) |
 | **后台任务与页面事件**　把长任务移到后台，向发起页报告进度并支持取消。页面按声明订阅工作区变更。 | `@plugin.method` · `@plugin.task` · `arcane.startTask` · `arcane.on` | [ProjectPulse](examples/ProjectPulse/) |
 | **对象、属性与事件**　把调色板等业务对象开放给脚本或其他工具，提供像素采样、修改和变化通知。 | `plugin.publish` · `Event.emit` | [StudioPalette](examples/StudioPalette/) |
-| **跨插件服务**　声明提供、必需或可选的服务。对象服务支持跨语言调用，本地函数表限同一进程。 | `services.provides / requires / optional` · `object / local` | [RenderRoutesTS](examples/RenderRoutesTS/) · [RenderRoutes](examples/RenderRoutes/) |
+| **跨插件服务**　声明提供、必需和可选的服务。 | `services.provides / requires / optional` | [服务契约](docs/StableAPI.md) |
 | **代码语言服务**　把文件类型关联到本地 stdio 语言服务器。以 C++ 为例，需要启用代码编辑器并安装 clangd。 | `languageServers` | [ClangdLite](examples/ClangdLite/) |
 | **独立 MCP 服务**　将已有脚本或团队查询工具交给多个客户端复用。也可以在会话里请 Agent 创建或配置 MCP 服务。 | `/createmcp` · `/installmcp` · `stdio` | [ShotDelivery](examples/ShotDelivery/) |
 | **会话斜杠命令**　原生插件可同时登记 MCP 服务和命令。配置好 ShotQC 后，选择 /shotqc 会展开可编辑的质检草稿，用户发送后才执行。 | `SessionCommandSystem::Register` · `McpSystem::Register` | Windows Native SDK · ShotQC |
-| **原生页面与绘制**　由插件管理 WinUI 或 ArkUI 控件、渲染器和 GPU 资源。宿主承载页面，控件和设备指针留在所属进程。 | `WorkbenchSystem::RegisterViews` · `WorkbenchExtensions::RegisterViews` | 鸿蒙 NativeCard · Windows GraphicsStudio |
-| **附件图标与查看器**　为特定附件绘制图标，或提供独立的原生查看器。图标与打开文件的操作分别注册。 | `RegisterAttachmentPreviews` · `AddViewers` | Windows Native SDK · ShotCards |
+| **原生页面与绘制**　由插件管理 WinUI 或 ArkUI 控件、渲染器和 GPU 资源。宿主承载页面，控件和设备指针留在所属进程。 | `WorkbenchSystem::RegisterViews` · `WorkbenchExtensions::RegisterViews` | ArkUI · WinUI · GraphicsStudio |
+| **附件图标与查看器**　为特定附件绘制图标，或提供独立的原生查看器。图标与打开文件的操作分别注册。 | `RegisterAttachmentPreviews` · `AddViewers` | Windows · ShotQC |
 
 **怎么把一个页面放进导航栏**　以下是 Python 入口片段。完整项目还要提供 `plugin.arcanenexus`、`Web/index.html` 和刷新逻辑，见 [ProjectPulse 后台](examples/ProjectPulse/main.py) 与[页面脚本](examples/ProjectPulse/Web/main.js)。
 
@@ -207,9 +211,9 @@ def show(context, args):
 
 **选择接入深度**
 
-- 用 Python 或 TypeScript 做后台工具、Web 面板和任务。需要 C/C++ 动态库时，先看 [Hello](examples/Hello/) 和 [RenderRoutes](examples/RenderRoutes/)。同类工具的三种实现见[示例目录](examples/README.md)。
+- 用 Python 或 TypeScript 做后台工具、Web 面板和任务。需要 C/C++ 动态库时，先看 [Hello](examples/Hello/) 和 [HelloColor](examples/HelloArcaneNexus/Cpp/)。同类工具的三种实现见[示例目录](examples/README.md)。
 - 输入区的 `composer` 按钮、Agent 能调用的工具、会展开成草稿的 `/shotqc` 是三个独立入口。自定义斜杠命令不能覆盖内置命令，也不会自动发送或授予额外权限。ShotQC 需要先配置配套的质检服务。
-- 统一 SDK 的 `examples/` 提供 Windows 的 ShotCards、ShotQC 和 GraphicsStudio 示例，以及鸿蒙的 NativeCard 工作标签和只读文件页。`examples/Packages/` 提供三个可安装的示例包。
+- 统一 SDK 提供 Hello ArcaneNexus、ShotQC 和 GraphicsStudio。入门示例从 Web 到 WinUI 和 ArkUI，预打包的 Web 示例在 `examples/Packages/`。
 - 用户在设置中管理模型连接。第三方业务系统可以通过工具、对象或 MCP 服务接入。当前公开 SDK 没有专门登记新模型协议或即时通讯平台的入口。
 
 ## 统一批注协议 · 让 Agent 知道你指的是哪里
@@ -247,18 +251,18 @@ if (a !== b) {
 
 ## 开发包内容
 
-这个仓库包含插件开发工具、6 个公共头文件、11 个插件示例和 1 个独立 MCP 服务。无需桌面应用就能打包插件、运行离线测试。使用工作台交互时，请另行安装与 [SDKInfo.json](SDKInfo.json) 中 `hostVersion` 匹配的版本。接口协议为 1.0，清单的 `sdkVersion` 写整数 `1`。
+这个仓库包含插件开发工具、6 个公共头文件、Hello ArcaneNexus 入门示例、文件页示例和独立 MCP 服务。无需桌面应用就能打包插件、运行离线测试。使用工作台交互时，请另行安装与 [SDKInfo.json](SDKInfo.json) 中 `hostVersion` 匹配的版本。接口协议为 1.0，清单的 `sdkVersion` 写整数 `1`。
 
 ## 从一个能运行的例子开始
 
-在仓库根目录打开 PowerShell。只需 Python 3.10 或更新版本，即可打包一个只读查询工具。
+先尝试 Web 示例。在统一 SDK 根目录打开 PowerShell，准备 Python 3.10 或更新版本。
 
 ```powershell
-python -B arcanenexusdev.py pack examples/ShotLedger build/ShotLedger.arcplugin
-python -B -m unittest discover -s Tests -p "PythonWorker.py" -k shot_ledger -v
+python -B arcanenexusdev.py pack examples/HelloArcaneNexus build/HelloArcaneNexus.arcplugin
+python -B -m unittest discover -s Tests -p "PythonWorker.py" -k palette_tool -v
 ```
 
-第二条命令会在本地启停工具并检查回执，不调用在线模型。安装生成的插件后，在项目会话中问「SH-017 的灯光交付由哪一组签收？签收单号是什么？」示例数据应返回青岚组和 `LX-7284-QN`。请检查实际工具调用记录，确认结果来自插件。
+安装后进入项目会话，从「＋」打开 Hello ArcaneNexus。点选色块，提交批注，再切换到另一格。从批注回跳，核对原来的色块。可从页面注册、Canvas 2D 绘制、选区传递一直看到 Agent 工具的实现。原生界面见 [WinUI Composition 与 ArkUI](docs/NativePages.md)。
 
 ### 新建插件项目
 
@@ -304,12 +308,12 @@ TypeScript 和 C++ 示例都向 Agent 提供 `hello` 问候工具。选择 `both
 | --- | --- | --- | --- |
 | Python | `python` | `main.py` | 准备脚本和实际需要的文件 |
 | TypeScript | `javascript` | `main.mjs` | 先将 `.mts` 编译成 `.mjs`。也支持 `.js` 和 `.cjs` 入口 |
-| C++ · Windows | `native` 或 `native-process` | `RenderRoutes.dll` | 用匹配目标架构的编译器生成 DLL |
-| C++ · 鸿蒙 | `native` 或 `native-process` | `libRenderRoutes.so` | 用目标 ABI 的鸿蒙工具链编译，按设备要求签名 |
+| C++ · Windows | `native` 或 `native-process` | `HelloColor.dll` | 用匹配目标架构的编译器生成 DLL |
+| C++ · 鸿蒙 | `native` 或 `native-process` | `libHelloColor.so` | 用目标 ABI 的鸿蒙工具链编译，按设备要求签名 |
 
 创建 C++ 工程时加 `--runtime native-process` 可选用独立进程，省略则为 `native`。两种方式都需要目标系统允许加载该库。
 
-完整示例见 [RenderRoutes 构建步骤](docs/StableAPI.md)。
+完整示例见 [HelloColor 构建步骤](docs/StableAPI.md)。
 
 `pack` 会校验清单并直接写出 ZIP 格式的 `.arcplugin`，无需手动压缩或改后缀。输入目录根部须有 `plugin.arcanenexus`，输出文件须尚不存在。打包器自动收录清单、入口、清单声明的语言资源及 `Web/` 下支持的静态资源。其他文件用 `--include` 指定相对于输入目录的路径，每个文件写一次。例如 FileNotes 的页面位于插件根目录。
 
@@ -324,8 +328,8 @@ python -B arcanenexusdev.py pack examples/FileNotes build/FileNotes.arcplugin --
 | 想实现的功能 | 示例 | 开发环境 |
 | --- | --- | --- |
 | 用 HTML、CSS、JavaScript 做界面，Python 读写项目数据、执行可取消任务 | [ProjectPulse 项目概览](examples/ProjectPulse) | Python 3.10 或更新版本，自带标准库即可 |
-| 在项目会话直接查询灯光交付和渲染批次 | [ShotLedger](examples/ShotLedger) 和 [RenderRoutes](examples/RenderRoutes) | Python 3.10+ 标准库或 CMake 3.21+ 与 C++17 x64 编译器 |
-| 比较不同语言下的同一工具 | [C++](examples/RenderRoutes)、[Python](examples/RenderRoutesPython) 与 [TypeScript](examples/RenderRoutesTS) | C++ 工具链、Python 或 TypeScript 编译器与 Node.js |
+| 注册一个色板工作页，提交批注并回到选区 | [Hello ArcaneNexus](examples/HelloArcaneNexus) | Python 3.10+ 和 Web |
+| 比较不同语言下的同一工具 | [C++](examples/HelloArcaneNexus/Cpp)、[Python](examples/HelloArcaneNexus) 与 [TypeScript](examples/HelloArcaneNexus/TypeScript) | C++ 工具链、Python 或 TypeScript 编译器与 Node.js |
 | 在标签页中打开文件、交付选区 | [FileNotes](examples/FileNotes) | Python 3.10+ 和 Web 页面 |
 | 公开一个带属性、事件和像素操作的对象 | [StudioPalette](examples/StudioPalette) | Python 3.10+ 标准库 |
 | 为多个客户端提供独立服务 | [镜头交付示例](examples/ShotDelivery) | Python 3.10+ 和独立的 MCP 环境，可选 C++17 编译器 |
@@ -348,7 +352,7 @@ python -B arcanenexusdev.py pack examples/FileNotes build/FileNotes.arcplugin --
 
 需要把一组对象、属性和方法提供给脚本时，可参考 [StudioPalette](examples/StudioPalette/main.py)。脚本可在本地循环调用它们，也可和工具配合使用。
 
-查看 [ShotLedger 的实现](examples/ShotLedger/main.py)，了解如何声明用途与参数、报告进度和响应取消。C++ 开发者可照[工具开发规范](docs/AgentTools.md)构建 RenderRoutes，试着查渲染批次 7319。两者都支持纯工具插件，随插件启停，无需另配 MCP。
+在 [Web 后端](examples/HelloArcaneNexus/main.py) 对照页面方法和 Agent 工具如何共用颜色转换函数，再比较 [C++ 与 TypeScript 的实现](docs/StableAPI.md)。
 
 ## 用 CMake 构建 Hello
 
@@ -362,11 +366,11 @@ cmake --build build/HelloMenu --config Release
 
 安装 `build/HelloMenu/package/Release/plugin.arcanenexus` 后启用并点击「帮助 → SDK Hello」。宿主日志会出现 `example.greet`。其他 CMake 工程可使用 `find_package(ArcaneNexusPluginSDK 1.0 CONFIG REQUIRED)` 和 `ArcaneNexus::PluginSDK`。详见 [C 和 C++ 开发指南](docs/StableAPI.md)。
 
-Hello 在工作台内加载。需要独立进程时请参考 [RenderRoutes 的构建选项](examples/RenderRoutes/CMakeLists.txt)。只安装可信插件。发布时确保 `plugin.arcanenexus` 位于归档根目录，带上适用的许可声明。请勿打包密钥、账号信息或个人项目数据。
+Hello 在工作台内加载。需要独立进程时请参考 [HelloColor 的构建选项](examples/HelloArcaneNexus/Cpp/CMakeLists.txt)。只安装可信插件。发布时确保 `plugin.arcanenexus` 位于归档根目录，带上适用的许可声明。请勿打包密钥、账号信息或个人项目数据。
 
 ## 在本地检查 SDK
 
-各组可单独运行。JavaScript 测试使用带有内置测试运行器的 Node.js。CMake 的 C 测试程序会实际加载 Hello 和 RenderRoutes 动态库，检查命令、工具、回执和取消。工作台菜单、窗口和授权流程需要在实际应用中验收。
+各组可单独运行。JavaScript 测试使用带有内置测试运行器的 Node.js。CMake 的 C 测试程序会实际加载 Hello 和 HelloColor 动态库，检查命令、工具、回执和取消。工作台菜单、窗口和授权流程需要在实际应用中验收。
 
 ```powershell
 python -B -m unittest discover -s Tests -p "*.py" -v

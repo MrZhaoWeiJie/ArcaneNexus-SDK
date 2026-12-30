@@ -1,4 +1,4 @@
-"""Black-box tests for the shipped worker, ProjectPulse and ShotLedger."""
+"""Black-box tests for the shipped worker, ProjectPulse and HelloArcaneNexus."""
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -123,38 +123,38 @@ def read(ctx,args):
         self.assertEqual(result["result"], [en["supported"],[
             ["fr-FR","en-US","Title","missing","-"], ["zh-CN","zh-CN","标题","missing","-"]]])
 
-    def test_shot_ledger_tool_without_web_or_command(self):
-        package = SDK / "examples/ShotLedger"
+    def test_palette_tool_and_page(self):
+        package = SDK / "examples/HelloArcaneNexus"
         manifest = json.loads((package / "plugin.arcanenexus").read_text(encoding="utf-8"))
-        enable = {"op": "enable", "id": manifest["id"]}
+        enable = {"op": "enable", "id": manifest["id"], "state":dict(language="en-US",locale="en-US",
+                  supported=["en-US","zh-CN"],strings=json.loads((package/"Locales/en-US.json").read_bytes()))}
         context = dict(self.context(), plugin_id=manifest["id"], call_id="step")
-        query = dict(request(context, "lookup_lighting", shot="SH-017"), op="tool", channel="agent-1")
+        query = dict(request(context, "color_hex", rgb=255), op="tool", channel="agent-1")
         for _ in range(2):  # re-enabling always creates a fresh process
             send = self.duplex(package / manifest["module"])
             result = send(enable)["result"]
-            self.assertEqual((result["commands"], result["views"]), ([], []))
+            self.assertEqual(len(result["views"]), 1)
             tool, = result["tools"]
             self.assertTrue(tool["projectOnly"])
             self.assertFalse(tool["capabilityQuery"])
             self.assertFalse(tool["recommendOnReference"])
-            self.assertEqual(tool["schema"]["required"], ["shot"])
+            self.assertEqual(tool["schema"]["required"], ["rgb"])
             self.assertFalse(tool["schema"]["additionalProperties"])
             for op in ("command", "call", "start"):
                 self.assertFalse(send(dict(query, op=op))["ok"])
             self.assertFalse(send(dict(query, context=dict(context, project_path=None)))["ok"])
             self.assertFalse(send(dict(query, method="other"))["ok"])
-            for shot in ("SH-099", "SH-017"):
-                task = send(dict(query, args={"shot": shot}))["result"]["id"]
+            for rgb in (-1, 255):
+                task = send(dict(query, args={"rgb": rgb}))["result"]["id"]
                 progress, result = send(), send()
                 self.assertEqual((progress["event"], progress["task"]), ("progress", task))
                 self.assertEqual((result["channel"], result["task"]), ("agent-1", task))
-                if shot == "SH-099":
+                if rgb < 0:
                     self.assertEqual(result["event"], "error")
-                    self.assertIn("没有此镜头", result["data"])
+                    self.assertIn("16777215", result["data"])
                 else:
                     self.assertEqual(result["event"], "complete")
-                    self.assertEqual(result["data"], {"shot": shot, "receipt": "LX-7284-QN",
-                                                      "lighting_team": "青岚组"})
+                    self.assertEqual(result["data"], {"rgb": rgb, "hex": "#0000FF"})
             self.assertTrue(send(DISABLE)["ok"])
 
     def test_tool_cancellation_large_reply_and_session_context(self):
@@ -234,7 +234,7 @@ def cleanup():
         self.assertIn("arcane.language.onChanged", enabled["result"]["settings"]["pages"][0]["html"])
         self.assertIn("arcane.startTask", page["html"])
         self.assertNotIn("chrome.webview", page["html"])
-        self.assertEqual(page["queries"], ["resource.files", "plugin.workspace"])
+        self.assertEqual(page["queries"], ["resource.query", "plugin.workspace"])
         self.assertEqual({c["slot"] for c in enabled["result"]["commands"]}, {"menu", "navigation"})
         self.assertEqual(menu["open"], page["id"])
         self.assertEqual(nav["open"], page["id"])

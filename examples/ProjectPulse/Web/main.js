@@ -153,8 +153,8 @@ save.onclick = async () => {
 async function refreshPaths() {
   list("paths", [], "Reading");
   try {
-    const page = await arcane.query("resource.files", {paged:true, filesOnly:true, limit:12});
-    list("paths", page.items.map(row => showPaths ? row.label : row.label.split(/[\\/]/).pop()), page.indexing ? "Indexing" : "NoFiles");
+    const page = await arcane.resources.search(".", {kind:"file", limit:12});
+    list("paths", page.items.map(row => showPaths ? row.path : row.path.split(/[\\/]/).pop()), page.indexing || page.needsRefresh ? "Indexing" : "NoFiles");
   } catch (error) {
     list("paths", [], "ReadFailed", error.message);
   }
@@ -189,9 +189,9 @@ analyze.onclick = async () => {
     let cursor = {};
     do {
       controller.signal.throwIfAborted();
-      const page = await arcane.query("resource.files", {paged:true, filesOnly:true, limit:256, ...cursor});
+      const page = await arcane.resources.search(".", {kind:"file", limit:256, ...cursor});
       if (page.indexing || page.needsRefresh) { label("summary","Updating"); return; }
-      names.push(...page.items.map(item => item.label));
+      names.push(...page.items.map(item => item.path));
       if (page.next === null) break;
       cursor = {offset:page.next, revision:page.revision};
     } while (true);

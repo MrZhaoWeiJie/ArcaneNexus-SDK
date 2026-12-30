@@ -1,0 +1,9 @@
+{
+  "example.hello.web.Name": "Hello ArcaneNexus · Web",
+  "example.hello.web.Category": "SDK 示例",
+  "example.hello.web.Description": "将 24 位 RGB 数值转换成十六进制颜色。",
+  "example.hello.web.Usage": "从＋打开色板，选色并批注。",
+  "example.hello.web.Convert": "正在转换颜色",
+  "example.hello.web.Invalid": "请输入 0 到 16777215 之间的整数。",
+  "Workbench.View.example.hello.web.palette": "Hello ArcaneNexus"
+}

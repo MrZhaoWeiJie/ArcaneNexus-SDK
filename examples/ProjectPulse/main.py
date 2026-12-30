@@ -10,7 +10,7 @@ import arcane as anx
 
 plugin = anx.Plugin()
 plugin.view_file("overview", "项目概览", Path(__file__).parent / "Web" / "index.html",
-                 project_only=True, queries=["resource.files", "plugin.workspace"],
+                 project_only=True, queries=["resource.query", "plugin.workspace"],
                  launch={"description": "查看当前项目的概览和文件清单", "payload": "startView 可选 overview 或 paths"})
 plugin.shortcut("overview", "refresh", "重新读取项目概览", key="F8", category_label="项目概览")
 plugin.shortcut("overview", "paths", "刷新文件清单", key="F8", mode="paths", category_label="项目概览")

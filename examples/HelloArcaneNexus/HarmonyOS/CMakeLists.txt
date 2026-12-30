@@ -1,0 +1,10 @@
+cmake_minimum_required(VERSION 3.22)
+project(HelloArkUI LANGUAGES C CXX)
+set(ARCANE_STABLE_PAGE ON)
+find_package(ArcaneNexusHarmonySDK CONFIG REQUIRED HINTS "${CMAKE_CURRENT_LIST_DIR}/../../.." NO_CMAKE_FIND_ROOT_PATH)
+# No workbench C++ import library. The host supplies the V1 page callbacks.
+arcane_harmony_plugin(HelloArkUI MANIFEST plugin.arcanenexus SOURCES Card.cpp)
+file(READ "${CMAKE_CURRENT_LIST_DIR}/plugin.arcanenexus" manifest)
+string(JSON plugin_id GET "${manifest}" id)
+target_compile_definitions(HelloArkUI PRIVATE ARCANE_PACKAGE_ID="${plugin_id}")
+target_link_libraries(HelloArkUI PRIVATE libace_ndk.z.so)

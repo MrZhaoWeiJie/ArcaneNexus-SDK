@@ -52,6 +52,32 @@ declare namespace ArcaneNexus {
     plugins: PluginInfo[];
   }
 
+  type ResourcePaths = string | readonly string[];
+  type ResourceOptions = { keyword?:string; extensions?:readonly string[];
+    kind?:"file"|"directory"|"any"; recursive?:boolean; offset?:number; limit?:number; revision?:number };
+  type ResourceResult<T> = {items:Array<{path:string} & (({ok:true} & T) | {ok:false; error:string})>};
+  type ResourceStatus = ResourceResult<{exists:boolean;kind:"file"|"directory"|"missing"|"other";bytes?:number;version?:string}>;
+  type ResourcePage = {items:Array<{ok:true;path:string;kind:"file"|"directory"}>;
+    revision:number; indexing:boolean; needsRefresh:boolean; next:number|null};
+  type ResourceTextSearch = {
+    matches:Array<{path:string; line:number; column_byte:number; excerpt:string}>;
+    path:string; read_scope:"project"; checked_files:number; matched_files:number; read_bytes:number;
+    complete:boolean; limited:boolean; limit_reason?:string; next_action?:string;
+    skipped_binary_or_large:number;
+    skipped:{binary_or_non_utf8:number; unavailable:number; not_regular_file:number};
+  };
+  interface Resources {
+    stat(paths:ResourcePaths):Promise<ResourceStatus>;
+    exists(paths:ResourcePaths):Promise<ResourceStatus>;
+    read(paths:ResourcePaths, encoding?:"utf8"|"base64"):
+        Promise<ResourceResult<{data:string;version:string;encoding:"utf8"|"base64"}>>;
+    list(root?:string,options?:ResourceOptions):Promise<ResourcePage>;
+    search(root?:string,options?:ResourceOptions):Promise<ResourcePage>;
+    /** Case-sensitive, single-line UTF-8 substring search. Line and byte column start at 1. */
+    searchText(keyword:string, options?:{root?:string; limit?:number}):Promise<ResourceTextSearch>;
+    /** Requires workspace.changed. Re-query after a change. Events carry no paths or content. */
+    watch(callback:Listener<{revision:number}>):Promise<Unsubscribe>;
+  }
   interface Queries {
     "resource.files": {label: string; directory: boolean}[];
     "session.references": {id: string; scope: string; label: string; archived: boolean}[];
@@ -125,6 +151,12 @@ declare namespace ArcaneNexus {
   /** Settings page transport. Signed int64 values use decimal strings in the Web UI. */
   interface SettingResult {value:boolean | string | number; revision?:Json}
   interface SDK {
+    /** Opt in from an ordinary workbench tab. The returned function revokes the
+     * callback. Observe the signal before publishing asynchronous changes. */
+    readonly page: {
+      onAgentOperation(callback:(operation:string, payload:Json, signal:AbortSignal) =>
+        {ok:boolean; [name:string]:Json} | Promise<{ok:boolean; [name:string]:Json}>): Promise<() => Promise<void>>;
+    };
     readonly language: {
       current():Promise<Language>;
       /** Called immediately with this plugin's snapshot and after each language change. */
@@ -138,6 +170,8 @@ declare namespace ArcaneNexus {
       reset(key:string,expectedRevision?:Json):Promise<SettingResult>;
     };
     readonly file: FilePage;
+    /** Requires resource.query on the project view. Continue with next and the original revision. */
+    readonly resources: Resources;
     /** T describes the plugin's own JSON reply. The SDK does not validate its shape. */
     invoke<T = Json>(method: string, args?: Args): Promise<T>;
     /** Queries require an explicit declaration in the Python view. */

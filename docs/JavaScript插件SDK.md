@@ -21,11 +21,11 @@ const saved = await arcane.settings.write("showPaths", desired, before.revision)
 
 清单指定 `runtime` 为 `javascript`。`module` 指向编译后的 ES 模块，例如 `main.mjs`。Windows 宿主先查包内的 `runtime/node.exe`，再解析用户 PATH 中的 Node.js。找不到可用运行环境时本次启用失败。编译期需要 TypeScript，运行期只需 Node.js 和插件自己的依赖。
 
-鸿蒙 PC 和平板使用独立执行端。清单的 `platforms` 包含 `HarmonyOS`。TypeScript 在开发机编译成 ES 模块，示例见 [RenderRoutesTS](../examples/RenderRoutesTS/)。每次启用通过 AbilityKit 启动随应用提供的 QuickJS-NG，模块只可相对导入包内的 `.mjs` 与 `.js` 文件。可使用 Promise、计时器、任务取消信号及 SDK 对象字节通道。需要第三方库时在构建期打入兼容的纯 JavaScript 依赖。此执行端没有 Node 内置模块、DOM、原生扩展加载或直接文件接口。导入失败会使本次启用失败，更新沿用宿主回滚流程。
+鸿蒙 PC 和平板使用独立执行端。清单的 `platforms` 包含 `HarmonyOS`。TypeScript 在开发机编译成 ES 模块，示例见 [HelloArcaneNexus/TypeScript](../examples/HelloArcaneNexus/TypeScript/)。每次启用通过 AbilityKit 启动随应用提供的 QuickJS-NG，模块只可相对导入包内的 `.mjs` 与 `.js` 文件。可使用 Promise、计时器、任务取消信号及 SDK 对象字节通道。需要第三方库时在构建期打入兼容的纯 JavaScript 依赖。此执行端没有 Node 内置模块、DOM、原生扩展加载或直接文件接口。导入失败会使本次启用失败，更新沿用宿主回滚流程。
 
 同一个 [worker.mjs](../JavaScript/worker.mjs)负责两端的声明、握手、请求、语言、设置、任务和对象回调。鸿蒙的传输适配在 SDK 模块初始化时注入，只为本次激活提供帧收发。插件的 `import.meta` 无此通道。长任务需主动让出事件循环以接收取消，不要在当前线程忙等。
 
-开发包内的 `JavaScript/worker.d.mts` 声明后台契约，`JavaScript/worker.mjs` 完成握手和请求分派。`examples/RenderRoutesTS/main.mts` 是可独立运行的示例。命令、工具、公开对象和页面用 JSON 描述，二进制内容另传。耗时异步操作使用 `ctx.signal` 响应取消，调用 `await ctx.report(...)` 发进度。CPU 密集计算可交给插件的工作线程，避免堵住 Node 事件循环。停用时归还插件自己创建的定时器、连接与后台资源。
+开发包内的 `JavaScript/worker.d.mts` 声明后台契约，`JavaScript/worker.mjs` 完成握手和请求分派。`examples/HelloArcaneNexus/TypeScript/main.mts` 是可独立运行的示例。命令、工具、公开对象和页面用 JSON 描述，二进制内容另传。耗时异步操作使用 `ctx.signal` 响应取消，调用 `await ctx.report(...)` 发进度。CPU 密集计算可交给插件的工作线程，避免堵住 Node 事件循环。停用时归还插件自己创建的定时器、连接与后台资源。
 
 页面使用 `arcane.js` 和 `arcane.d.ts`。业务模块无需打开页面或创建浏览器。两种脚本的身份和生存期不同。
 

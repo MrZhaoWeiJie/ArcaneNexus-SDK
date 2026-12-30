@@ -23,6 +23,52 @@ export interface Context {
   call(request:unknown,bytes?:Uint8Array):Promise<Packet>;
 }
 export type Handler = (ctx:Context,args:Record<string,unknown>)=>unknown;
+type Batch<T> = T | readonly T[];
+export type ResourcePaths = Batch<string>;
+export type ResourcePath = {path:string};
+export type ResourceWrite = ResourcePath & {data:string;encoding?:"utf8"|"base64";expectedVersion?:string};
+export type ResourceTransfer = {source:string;destination:string};
+export type ResourceRemove = ResourcePath & {expectedVersion:string};
+export type ResourceExport = ResourcePath & {id:string};
+export type ResourceOptions = {
+  keyword?:string; extensions?:readonly string[]; kind?:"file"|"directory"|"any";
+  recursive?:boolean; offset?:number; limit?:number; revision?:number;
+};
+type ResourceResult<T> = {items:Array<{path:string} & (({ok:true} & T) | {ok:false;error:string})>};
+export type ResourceStatus = ResourceResult<{exists:boolean;kind:"file"|"directory"|"missing"|"other";bytes?:number;version?:string}>;
+export type ResourcePage = ResourceResult<{kind:"file"|"directory"}> &
+  {revision:number;indexing:boolean;needsRefresh:boolean;next:number|null};
+export type ResourceReceipt = ResourceResult<{version?:string;id?:string}>;
+export type ResourceText = {
+  matches:Array<{path:string;line:number;column_byte:number;excerpt:string}>;
+  complete:boolean; limited:boolean; checked_files:number; matched_files:number;
+  skipped:{binary_or_non_utf8:number;unavailable:number;not_regular_file:number};
+};
+/** Only in an active Agent tool. Await each call. A batch can partly succeed.
+ * Check each item's ok flag in input order.
+ * Continue a page with offset=next and its original revision. Indexing or
+ * needsRefresh cannot prove that a path is missing. */
+export interface Resources {
+  stat(paths:ResourcePaths):Promise<ResourceStatus>;
+  exists(paths:ResourcePaths):Promise<ResourceStatus>;
+  read(paths:ResourcePaths,encoding?:"utf8"|"base64"):
+    Promise<ResourceResult<{data:string;version:string;encoding:"utf8"|"base64"}>>;
+  list(root?:string,options?:ResourceOptions):Promise<ResourcePage>;
+  search(root?:string,options?:ResourceOptions):Promise<ResourcePage>;
+  searchText(keyword:string,options?:{root?:string;limit?:number}):Promise<ResourceText>;
+  /** Omit expectedVersion to create. Use the read version to replace. */
+  write(items:Batch<ResourceWrite>):Promise<ResourceReceipt>;
+  createDirectory(items:Batch<string|ResourcePath>):Promise<ResourceReceipt>;
+  copy(items:Batch<ResourceTransfer>):Promise<ResourceReceipt>;
+  move(items:Batch<ResourceTransfer>):Promise<ResourceReceipt>;
+  /** Files and empty directories only. Use stat for the directory version. */
+  remove(items:Batch<ResourceRemove>):Promise<ResourceReceipt>;
+  importAttachment(items:Batch<string|ResourcePath>):Promise<ResourceReceipt>;
+  /** Only IDs imported by this tool invocation, saved to new project paths. */
+  exportAttachment(items:Batch<ResourceExport>):Promise<ResourceReceipt>;
+}
+export interface ToolContext extends Context { readonly resources: Resources }
+export type ToolHandler = (ctx:ToolContext,args:Record<string,unknown>)=>unknown;
 export type Shortcut = {
   id:string; label:string; key:string; mode?:string; control?:boolean; shift?:boolean;
   alt?:boolean; category?:string; categoryLabel?:string; description?:string;
@@ -52,7 +98,7 @@ export interface Plugin {
   disable?():void|Promise<void>;
   methods?:Record<string, Handler>;
   tasks?:Record<string, Handler>;
-  tools?:Record<string,{description:string,schema:object,projectOnly?:boolean,capabilityQuery?:boolean,recommendOnReference?:boolean,pageEntries?:string[],run:Handler}>;
+  tools?:Record<string,{description:string,schema:object,projectOnly?:boolean,capabilityQuery?:boolean,recommendOnReference?:boolean,pageEntries?:string[],run:ToolHandler}>;
   commands?:Record<string,{label:string,slot?:string,projectOnly?:boolean,run:Handler}>;
   views?:Array<{id:string,label:string,html:string,launch?:{description?:string,path?:"none"|"optional"|"required",extensions?:string[],payload?:string},shortcuts?:Shortcut[],queries?:string[],events?:string[],projectOnly?:boolean}>;
   objects?:{roots:object,types:object};

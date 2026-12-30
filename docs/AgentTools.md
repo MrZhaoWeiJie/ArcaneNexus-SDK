@@ -1,13 +1,13 @@
 # 怎样让 Agent 找到并用对你的工具
 
-用户只说“查一下渲染批次 7319 分到了哪条队列，签收码是多少”，Agent 就需要凭工具的用途找到入口。插件可以直接登记工具。只需要桌面应用和可信插件，Python 另需 3.10 或更新版本。两个示例都自带离线记录，启用后即可在项目会话使用，无需打开标签页或配置 MCP。
+比如用户想知道 RGB 整数 255 对应什么颜色。用 [Hello ArcaneNexus](../examples/HelloArcaneNexus/main.py) 把颜色转换函数注册给 Agent。按钮与工具调用共用这个函数，不用另外启动服务。
 
 ## 先选对入口
 
 | 目标 | 开发入口 | 生命周期 |
 | --- | --- | --- |
-| 让 Agent 查灯光交付台账 | [ShotLedger](../examples/ShotLedger/main.py) 的 `@plugin.tool` | 随 Python 插件启用和停用 |
-| 让 Agent 查渲染队列 | [RenderRoutes](../examples/RenderRoutes/RenderRoutes.cpp) 的 `ARCANE_PLUGIN_TOOLS_V1` | 随 DLL 启用和停用 |
+| Web 页面与工具共用一个函数 | [Python](../examples/HelloArcaneNexus/main.py) 的 `@plugin.tool` | 由插件管理器启停 |
+| 原生 C++ 工具 | [HelloColor](../examples/HelloArcaneNexus/Cpp/HelloColor.cpp) 的 `ARCANE_PLUGIN_TOOLS_V1` | 由宿主查询函数表 |
 | 供其他客户端共用独立服务 | [ShotDelivery](../examples/ShotDelivery/shot_service.py) 的 stdio MCP 服务 | 在「MCP 管理」单独配置和启停 |
 | 点击菜单或操作网页 | 命令、页面方法和页面任务 | 只有显式声明为工具的功能才可由 Agent 调用 |
 | 说明何时、按什么步骤操作 | Skill 的说明和正文 | 步骤涉及工具时仍需有调用权限 |
@@ -24,7 +24,7 @@ Windows 与鸿蒙使用同一套命令。插件在工作台登记可从「＋」
 | --- | --- |
 | `list_workbench_pages` | 当前工作台可开的 `entries` 和本会话可定位的工作页面 `instances`。可按 `plugin_id`（插件名或 ID）、`scope`（global / project）、`entry_id` 和项目相对路径 `path` 过滤。只读已发布声明。 |
 | `open_workbench_page` | 传 `items` 数组。每项可给 `plugin_id`、`entry_id`、`paths` 和插件定义的 `payload`。只有 `paths` 时按默认关联打开。宿主绑定当前代次。 |
-| `operate_workbench_page` | 传 `page_instance_id`、`operation` 和可选 `payload_json`。`activate` 激活原实例，回执中的 `previous_page_instance_ids` 列出切换前活动窗口内其他可见页的 ID，无此类页面时省略。文件页支持 inspect、capture、save、save_as 及插件声明的操作。另存只创建新文件。 |
+| `operate_workbench_page` | 传 `page_instance_id`、`operation` 和可选 `payload_json`。`activate` 激活原实例，回执中的 `previous_page_instance_ids` 列出切换前活动窗口内其他可见页的 ID，无此类页面时省略。看实例的 `actions` 决定能否 `inspect`、调用插件提供的操作。`capture`、`save`、`save_as` 仅用于文件页。另存只创建新文件。 |
 | `close_workbench_page` | 只传 `page_instance_id`。只关闭本会话创建的有效功能页或干净文件页。接管、操作中、未保存或已失效时拒绝。网页沿用浏览器关闭权限。 |
 
 ```json
@@ -59,6 +59,47 @@ await arcane.view.publishMetadata(null);
 
 用户接管时，宿主通过已有的工具取消信号通知处理函数。检查取消后停止后续动作，保留已提交的结果，不自动重放。无需插件为每个平台单独实现接管按钮。不传 `page_instance_id` 的普通工具沿用原有调用方式。网页访问由浏览器插件直接提供，内置网页用目录中的 `browser` 入口和 `payload.url` 打开，用户已有标签用 `@` 指定。
 
+## 让 Agent 操作插件功能页 / Workbench tab operations
+
+从 1.0.0-alpha.3 起，Windows 和鸿蒙的普通插件标签页可以按实例开放业务操作。宿主只路由结构化消息。操作方看不到页面 DOM、宿主脚本桥或其他页面句柄。传入页面 ID 前，先核对所属会话、插件、入口以及 `actions`。当列表或创建回执包含 `inspect` 时，可用它读取状态和插件提供的操作说明。回调尚未注册时，稍后按原 ID 重新查询，不重复创建标签页。普通功能页沿用本会话 Agent 创建的实例授权，手动打开、重启恢复或用户接管的标签不会自动授予控制权。
+
+### Web
+
+在功能页面脚本中调用 `arcane.page.onAgentOperation`。文件页继续使用下节的 `arcane.file.onAgentOperation`。示例见 [Hello ArcaneNexus](../examples/HelloArcaneNexus/Web/main.js)。
+
+```javascript
+const stop = await arcane.page.onAgentOperation(async (operation, payload, signal) => {
+  const canvas = document.querySelector("canvas");
+  if (operation === "inspect") {
+    return {ok:true, hidden:canvas.hidden, operations:{show:"{visible: boolean}"}};
+  }
+  if (operation !== "show" || typeof payload?.visible !== "boolean")
+    return {ok:false, error:"invalid_operation"};
+  if (signal.aborted) return {ok:false, error:"cancelled"};
+  canvas.hidden = !payload.visible;
+  await arcane.view.publishMetadata({hidden:canvas.hidden});
+  return {ok:true, hidden:canvas.hidden};
+});
+// 页面停用这组操作时执行 await stop()。
+```
+
+每个文档同时只能登记一个回调。`inspect` 只读，其他操作的名称、参数和结果由插件定义。回调应返回含布尔值 `ok` 的 JSON 对象。耗时任务在每次异步等待后先检查 `signal.aborted` 再决定是否继续。页面关闭、处理器撤销或用户接管后，迟到的回执无法改变后续实例。
+
+### Stable native pages
+
+使用 `arcane.page.native/1` 的插件在第一次 `state` 后通过该实例的 `host.post` 发送第一条消息。收到第二条事件后，用同一请求号回复第三条消息。最后一条演示主动撤销。参见双端共用的 [Palette.h](../examples/HelloArcaneNexus/Cpp/Palette.h)。
+
+```jsonl
+{"op":"page.agent","args":{"op":"agent","enabled":true}}
+{"type":"agent","request":7,"operation":"inspect","payload":{}}
+{"op":"page.agent","args":{"op":"agentResult","request":7,"result":{"ok":true,"hex":"#3366FF","operations":{"select":"{hex} selects #3366FF or #FF8844"}}}}
+{"op":"page.agent","args":{"op":"agent","enabled":false}}
+```
+
+在所属 UI 线程接收事件并提交回执。只处理本实例的有效请求，每次请求只回复一次。若收到 `{"type":"agentCancel","request":7}`，停止对应的后续动作。销毁页面前撤回异步回调，不得保留 `host` 指针或把命令改投新实例。文件保存及截图保留在文件页通道，导航、上传和网页自动化沿用浏览器插件授权。
+
+On Windows and HarmonyOS, each ordinary plugin tab can opt in after mounting. Use `arcane.page.onAgentOperation` for Web tabs or the V1 messages above for native tabs. Only Agent-created tabs with an active handler advertise `inspect`. The current session, plugin activation, page and handler must still match. Return a JSON object with a boolean `ok`. Keep `inspect` read-only and describe your own operations in the reply. Check cancellation before making deferred changes. Do not replay a failed write on a replacement tab.
+
 ## 在真实文件页接入 Agent
 
 文件仍按工作台的文件关联打开。指定处理器时同时传入插件和入口，只影响本次打开。已经打开的文件不会被强制切换处理器。文件打开回执给出 `plugin_id`、`entry_id` 和 `page_instance_id`，不含编辑控制器或原生指针。切换处理器、文档重挂载或插件重新启用会使旧目标失效。收到 `page_expired` 或 `file_page_not_current` 时重新选择文件并核实新状态，不重放写入。
@@ -92,27 +133,24 @@ const unsubscribe = await arcane.file.onAgentOperation((operation, payload) => {
 
 ## Python 快速开始
 
-在「设置 → 插件管理 → 从本地安装或更新」选择 `ShotLedger-1.0.0-alpha.1.arcplugin` 或 [示例清单](../examples/ShotLedger/plugin.arcanenexus)，核实来源后确认「安装并启用」。新建自己的插件时，先用 `arcanenexusdev.py new` 生成独立 ID，保留它并改写名称和业务逻辑。下面是一个可单独放进 `main.py` 的最小入口。
+用 `python arcanenexusdev.py pack examples/HelloArcaneNexus build/HelloArcaneNexus.arcplugin` 打包后安装。独立实现只需注册下列工具。完整示例还将同一逻辑提供给 Web 页面。
 
 ```python
 import arcane as anx
 
 plugin = anx.Plugin()
 
-@plugin.tool(
-    "lookup_lighting",
-    description="按镜头编号查询灯光交付台账，返回签收单号和灯光组。",
-    parameters={"shot": {"type": "string", "description": "镜头编号，如 SH-017"}},
-)
-def lookup(context: anx.ToolContext, args: dict):
-    context.report(0.5, "查询台账")
+@plugin.tool("color_hex", description="将 24 位 RGB 整数转换成 #RRGGBB。",
+             parameters={"rgb": {"type": "integer", "minimum": 0, "maximum": 0xFFFFFF}})
+def convert(context, args):
     context.check_cancelled()
-    if args["shot"] != "SH-017":
-        raise anx.PluginError("台账中未找到这个镜头")
-    return {"receipt": "LX-7284-QN", "lighting_team": "青岚组"}
+    rgb = args["rgb"]
+    if type(rgb) is not int or not 0 <= rgb <= 0xFFFFFF:
+        raise anx.PluginError("无效的 RGB 值")
+    return {"rgb": rgb, "hex": f"#{rgb:06X}"}
 ```
 
-`parameters` 只填字段映射，省略时无参数。默认全部必填，用 `required=["shot"]` 选出必填项。默认只在项目中可用，可显式指定 `project_only=False` 支持全局会话。回调运行在后台，与页面任务共用工作进程的线程池，允许排队和并发。返回可序列化的 JSON 值，错误通过 `anx.PluginError` 说明。长任务分段检查取消，避免等到操作全部完成后才响应停用。
+`parameters` 只填字段映射，省略时无参数。默认全部必填，用 `required=["rgb"]` 选出必填项。默认只在项目中可用，可显式指定 `project_only=False` 支持全局会话。回调运行在后台，与页面任务共用工作进程的线程池，允许排队和并发。返回可序列化的 JSON 值，错误通过 `anx.PluginError` 说明。长任务分段检查取消，避免等到操作全部完成后才响应停用。
 
 `anx.ToolContext` 是当前调用的快照。使用 `scope`、`plugin_id`、`session_id`、`call_id` 定位调用，使用 `get_project_path()`、`get_plugin_path()`、`get_package_path()` 获取路径。全局会话没有项目目录。不要依赖当前窗口、页面上下文或切换后的活动项目。
 
@@ -122,9 +160,9 @@ def lookup(context: anx.ToolContext, args: dict):
 
 ```powershell
 $sdk = (Get-Location).Path
-cmake -S examples/RenderRoutes -B build/RenderRoutes -A x64 "-DCMAKE_PREFIX_PATH=$sdk"
-cmake --build build/RenderRoutes --config Release
-Get-ChildItem build/RenderRoutes/package/Release
+cmake -S examples/HelloArcaneNexus/Cpp -B build/HelloColor -A x64 "-DCMAKE_PREFIX_PATH=$sdk"
+cmake --build build/HelloColor --config Release
+Get-ChildItem build/HelloColor/package/Release
 ```
 
 在插件的查询函数中响应 [ArcaneTools.h](../include/ArcaneTools.h) 定义的 `ARCANE_PLUGIN_TOOLS_V1`，返回只读表 `ArcanePluginTools`。示例只有一个工具，没有菜单或窗口。项目专用工具设置 `ARCANE_TOOL_PROJECT_ONLY`，设为 0 则同时支持全局会话。回调、取消、错误与所有权见 [C 与 C++ 指南](StableAPI.md)。
@@ -147,12 +185,7 @@ Get-ChildItem build/RenderRoutes/package/Release
 - 使用现有会话权限与审批。插件工具按外部操作登记，需要完整访问权限。「请求批准」和「帮我批准」均需审批，「完全访问」仍受作用域和会话授权约束。用途中的“只读”说明行为，不改变审批。只安装信任的插件，审批仅约束 Agent 调用，插件代码仍以本机用户权限运行。
 - 停用或卸载时宿主撤销工具并通知在途任务取消。重新启用后要用新的请求获取权限。不要留存回调、沿用旧请求或把用户已经完成的外部写入当作已自动回滚。
 
-分别在新项目会话中验收，确认轨迹中实际调用了对应插件并收到结果。两次之间停用插件，核对工具消失，再重新启用。第二次换一条记录，避免复述之前的回答。
-
-| 问法 | 首次结果 | 重新启用后换号测试 |
-| --- | --- | --- |
-| “查一下 SH-017 的灯光交付签收单号和灯光组。” | LX-7284-QN、青岚组 | SH-028 应返回 LX-3196-DP、星河组 |
-| “渲染批次 7319 的渲染队列和签收码是什么？” | Orchid-7、RX-4PT9 | 2064 应返回 Cobalt-2、RV-2QN6 |
+在项目会话里询问「RGB 整数 255 对应什么十六进制颜色？」核对工具调用来源和回执 `#0000FF`。停用后确认工具撤回，重新启用后换成 16711680，应返回 `#FF0000`。
 
 ## 编写能检索的描述
 

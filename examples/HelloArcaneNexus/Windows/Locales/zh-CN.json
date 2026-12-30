@@ -1,0 +1,6 @@
+{
+  "Workbench.Plugin.HelloArcaneNexus.Name": "Hello ArcaneNexus · WinUI",
+  "Workbench.Plugin.HelloArcaneNexus.Category": "SDK 示例",
+  "Workbench.Plugin.HelloArcaneNexus.Description": "打开原生色板，使用合成图形绘制颜色。",
+  "Workbench.Plugin.HelloArcaneNexus.Usage": "从＋打开原生组件。"
+}

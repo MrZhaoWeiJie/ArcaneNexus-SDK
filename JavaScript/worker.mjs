@@ -133,20 +133,47 @@ async function enable(q) {
   if (plugin.objects) result.objects = plugin.objects;
   await send({ok:true,id:identity,protocol:1,pid,result});
 }
+function toolResources(query) {
+  const batch = items => Array.isArray(items) ? items : [items];
+  const paths = items => batch(items).map(item => typeof item === "string" ? {path:item} : item);
+  return Object.freeze({
+    stat: items => query({op:"stat",paths:batch(items)}),
+    exists: items => query({op:"exists",paths:batch(items)}),
+    read: (items,encoding="utf8") => query({op:"read",paths:batch(items),encoding}),
+    list: (root=".",options={}) => query({...options,root,op:"list"}),
+    search: (root=".",options={}) => query({...options,root,op:"search"}),
+    searchText: (keyword,{root=".",limit}={}) => query({op:"searchText",root,keyword,limit}),
+    write: items => query({op:"write",items:batch(items)}),
+    createDirectory: items => query({op:"createDirectory",items:paths(items)}),
+    copy: items => query({op:"copy",items:batch(items)}),
+    move: items => query({op:"move",items:batch(items)}),
+    remove: items => query({op:"remove",items:batch(items)}),
+    importAttachment: items => query({op:"importAttachment",items:paths(items)}),
+    exportAttachment: items => query({op:"exportAttachment",items:batch(items)})
+  });
+}
 async function run(q, bytes, item) {
   const {op,rid,channel,method} = q;
   const task = op === "tool" || op === "start" ? "t"+rid : undefined;
   const event = (event,data) => send({channel,task,event,data});
   const signal = item.controller.signal;
+  const invoke = (body,data) => new Promise((resolve,reject) => {
+    signal.throwIfAborted();
+    if (nested.has(rid) || active.get(rid) !== item) return reject(Error("invalid_nested_call"));
+    nested.set(rid,{resolve,reject});
+    send({rid,...body},data).catch(reject);
+  });
   const context = {...q.context,signal,language,
     report: (progress,message="") => event("progress",{progress,message}),
     emit: (name,data) => event("message",{name,data}),
     committed: receipt => event("committed",receipt),
-    call: (request,data) => new Promise((resolve,reject) => {
-      if (op !== "object" || nested.has(rid) || !active.has(rid)) return reject(Error("invalid_nested_call"));
-      nested.set(rid,{resolve,reject});
-      send({rid,invoke:request},data).catch(reject);
-    })};
+    call: (request,data) => op === "object" ? invoke({invoke:request},data) : Promise.reject(Error("invalid_nested_call"))};
+  if (op === "tool") context.resources = toolResources(async request => {
+    if (q.resource_service !== "arcane.resources/1") throw Error("resource_service_unavailable");
+    const reply = await invoke({channel,task,invoke:{service:q.resource_service,request}});
+    signal.throwIfAborted();
+    return reply.value;
+  });
   try {
     if (task) await send({ok:true,rid,result:{id:task}});
     signal.throwIfAborted();
@@ -211,6 +238,8 @@ try {
       const task = active.get(q.task.slice(1));
       if (task && task.channel === q.channel && q.task.startsWith("t")) {
         task.controller.abort();
+        nested.get(q.task.slice(1))?.reject(task.controller.signal.reason);
+        nested.delete(q.task.slice(1));
         await send({rid,ok:true,result:null});
       } else await send({rid,ok:false,error:"task_not_active"});
       continue;

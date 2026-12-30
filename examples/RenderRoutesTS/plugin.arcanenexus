@@ -1,7 +1,0 @@
-{
-  "id":"example.routes.ts","name":"渲染队列 · TypeScript","version":"1.0.0-alpha.2",
-  "textKey":"example.routes.ts",
-  "localization":{"default":"en-US","resources":{"en-US":"Locales/en-US.json","zh-CN":"Locales/zh-CN.json"}},
-  "runtime":"javascript","module":"main.mjs","sdkVersion":1,"platforms":["Windows","HarmonyOS"],
-  "services":{"provides":[{"id":"example.routes/1","transport":"object"}]}
-}

@@ -23,7 +23,7 @@ function page(interactive = false) {
   const window = {chrome: {webview: bridge}, ...handlers};
   if (interactive) window.document = {hasFocus: () => true};
   vm.runInNewContext(source, {
-    window, AbortSignal, TextEncoder, console: {error: e => errors.push(e)},
+    window, AbortSignal, AbortController, TextEncoder, console: {error: e => errors.push(e)},
     setTimeout(fn, ms) { timers.set(fn, ms); return fn; },
     clearTimeout(fn) { timers.delete(fn); },
   });
@@ -37,6 +37,41 @@ function page(interactive = false) {
     expire() { for (const fn of [...timers.keys()]) fn(); },
   };
 }
+
+test("page Agent operations opt in, reply once and discard work after takeover", async () => {
+  const p=page();
+  let signal, resolve;
+  const ready=p.api.page.onAgentOperation(async (op, payload, stop) => {
+    if (op==="inspect") return {ok:true,color:payload.hex};
+    signal=stop;
+    return new Promise(done=>{ resolve=done; });
+  });
+  const sub=p.requests[0];
+  assert.equal(sub.name,"page.operation");
+  p.reply(sub,4);
+  await tick();
+  assert.equal(p.requests[1].name,"page.agent");
+  assert.deepEqual(p.requests[1].args,{op:"agent",enabled:true});
+  p.reply(p.requests[1],true);
+  const disable=await ready;
+  await assert.rejects(p.api.page.onAgentOperation(()=>{}),{name:"TypeError"});
+  p.event(sub,{type:"agent",request:30,operation:"inspect",payload:{hex:"#3366FF"}});
+  await tick();
+  assert.deepEqual(p.requests[2].args,{op:"agentResult",request:30,result:{ok:true,color:"#3366FF"}});
+  p.reply(p.requests[2],true);
+  p.event(sub,{type:"agent",request:31,operation:"select",payload:{}});
+  await tick();
+  p.event(sub,{type:"agentCancel",request:31});
+  assert.ok(signal.aborted);
+  resolve({ok:true});
+  await tick();
+  assert.equal(p.requests.length,3);
+  const stopped=disable();
+  assert.deepEqual(p.requests[3].args,{op:"agent",enabled:false});
+  p.reply(p.requests[3],true);
+  await stopped;
+  p.close();
+});
 
 test("scoped locale, late snapshots, switch, unsubscribe and teardown", async () => {
   const p = page(), api = p.api.language, seen = [];
@@ -178,7 +213,7 @@ test("selection keeps opaque JSON and reveals only while subscribed", async () =
 
 test("one immutable API, correlated replies, restore payload and no raw commands", async () => {
   const p = page(), api = p.api;
-  for (const obj of [api, api.view, api.plugins, api.workspace, api.paths]) assert.ok(Object.isFrozen(obj));
+  for (const obj of [api, api.view, api.plugins, api.workspace, api.paths, api.resources]) assert.ok(Object.isFrozen(obj));
   assert.throws(() => { p.window.arcane = {}; }, TypeError);
   assert.throws(() => { delete p.window.arcane; }, TypeError);
   assert.equal(api.command, undefined);
@@ -194,6 +229,18 @@ test("one immutable API, correlated replies, restore payload and no raw commands
   p.reply(a, {version: 1, data: {filter: "orig"}});
   p.reply(b);
   assert.equal((await files)[0].label, "abc");
+  const lookup = api.resources.search("Assets",{extensions:[".glb",".gltf"],keyword:"car"});
+  const request = p.requests.at(-1);
+  assert.equal(request.name,"resource.query");
+  assert.deepEqual(request.args,{op:"search",root:"Assets",extensions:[".glb",".gltf"],keyword:"car"});
+  p.reply(request,{items:[],next:null});
+  assert.equal((await lookup).next,null);
+  const text = api.resources.searchText("色彩",{root:"notes",limit:2});
+  const search = p.requests.at(-1);
+  assert.equal(search.name,"resource.query");
+  assert.deepEqual(search.args,{op:"searchText",keyword:"色彩",root:"notes",limit:2});
+  p.reply(search,{matches:[],complete:false,skipped:{unavailable:1}});
+  assert.equal((await text).complete,false);
   assert.equal((await info).data.filter, "orig");
   assert.equal(await save, undefined);
   await assert.rejects(api.view.save({}, 0), /版本/);
@@ -207,7 +254,7 @@ test("one immutable API, correlated replies, restore payload and no raw commands
   assert.equal(p.requests.at(-1).data.length, 360000);
   p.reply(p.requests.at(-1));
   await large;
-  assert.equal(p.requests.length, 4);
+  assert.equal(p.requests.length, 6);
   assert.equal(p.timers.size, 0);
 });
 
@@ -278,12 +325,18 @@ test("subscribe once before calls, isolate events and clean up shared subscriber
   const one = api.workspace.onChanged(x => seen.push(x.revision));
   const two = api.workspace.onChanged(x => seen.push(x.revision * 10));
   const workspace = p.requests.at(-1);
+  const changes=[];
+  const watch=api.resources.watch(({revision})=>changes.push(revision));
+  assert.equal(p.requests.at(-1),workspace);
   assert.equal(workspace.name, "workspace.changed");
   p.reply(workspace, 10);
-  const a = await one, b = await two;
+  const a = await one, b = await two, detach=await watch;
   p.event(workspace, {revision: 1});
-  a(); p.event(workspace, {revision: 2});
-  b(); p.event(workspace, {revision: 3});
+  a(); p.event(workspace, {revision: 2,resourceRevision:7});
+  b(); p.event(workspace, {revision: 3,resourceRevision:7});
+  p.event(workspace,{revision:4,resourceRevision:9});
+  detach(); p.event(workspace,{revision:5,resourceRevision:10});
+  assert.deepEqual(changes,[7,9]);
   assert.deepEqual(seen, [42, 1, 10, 20]);
   assert.equal(p.requests.at(-1).op, "unsubscribe");
   assert.equal(p.requests.at(-1).subscription, 10);
@@ -478,8 +531,8 @@ test("ProjectPulse keeps a frozen UTF-16 excerpt and refuses stale offsets", asy
   const arcane = {
     language:pulseLanguage(),
     async on(name,fn) { assert.equal(name,"settings.changed"); changed=fn; },
-    query:async () => ({items:[{label:"图纸/夜航.png"}]}),
-    view: { onReveal(fn) { reveal = fn; }, onShortcut() {}, submitSelection(data) { sent=data; } },
+    resources:{search:async () => ({items:[{ok:true,path:"图纸/夜航.png",kind:"file"}]})},
+    view: { async info() { return {}; }, async publishMetadata() {}, onReveal(fn) { reveal = fn; }, onShortcut() {}, submitSelection(data) { sent=data; } },
     paths: { getPluginPath: async () => "demo" },
     invoke: async name => name==="preferences" ? {showPaths:false}
       : {note:"🌙 夜航 · 镜头", revision:"abc", sessions:[], showPaths:true,startView:"overview"}
@@ -543,15 +596,17 @@ test("ProjectPulse follows the final cursor even for long multibyte names", asyn
   let received, pages=0;
   const arcane = {
     language:pulseLanguage(),
-    view:{onReveal(){},onShortcut(){}}, paths:{getPluginPath:async()=>"demo"},
+    view:{async info(){return {};},async publishMetadata(){},onReveal(){},onShortcut(){}}, paths:{getPluginPath:async()=>"demo"},
     invoke:async()=>({note:"",sessions:[]}), on:async()=>()=>{},
-    query:async(_,args)=>{
+    resources:{search:async(root,args)=>{
+      assert.equal(root,".");
+      assert.equal(args.kind,"file");
       const {offset=0,limit,revision} = args;
       if(offset) assert.equal(revision,"snap");
       ++pages;
-      return {items:names.slice(offset,offset+limit).map(label=>({label})),
+      return {items:names.slice(offset,offset+limit).map(path=>({path,kind:"file",ok:true})),
               revision:"snap",next:offset+limit>=names.length ? null : offset+limit};
-    },
+    }},
     startTask:async(_,args)=>{
       received = Array.from(args.files);
       return {result:Promise.resolve({total:received.length,types:1,top:[]})};

@@ -1,8 +1,21 @@
 #include <ArcanePlugin.h>
+#include <ArcaneNativePages.h>
+#include <ArcaneResources.h>
 #include <ArcaneServices.h>
 #include <ArcaneObjects.h>
 #include <ArcaneMediaApi.h>
 #include <ArcaneTools.h>
+// Frozen 64-bit V1 layout. Additional capabilities get their own query.
+#if UINTPTR_MAX == UINT64_MAX
+_Static_assert(sizeof(ArcaneToolCall)==80 && offsetof(ArcaneToolCallWithQueries,query)==80, "tool prefix ABI");
+_Static_assert(sizeof(ArcaneResources)==32 && offsetof(ArcaneResources,read)==24, "resource ABI");
+_Static_assert(sizeof(ArcaneNativePageHost)==24 && offsetof(ArcaneNativePageHost,post)==16, "page host ABI");
+_Static_assert(sizeof(ArcaneNativePageOpen)==64 && offsetof(ArcaneNativePageOpen,payload_json)==56, "open ABI");
+_Static_assert(sizeof(ArcaneNativePage)==40 && offsetof(ArcaneNativePage,root)==16 &&
+    offsetof(ArcaneNativePage,destroy)==32, "instance ABI");
+_Static_assert(sizeof(ArcaneNativePages)==48 && offsetof(ArcaneNativePages,open)==32 &&
+    offsetof(ArcaneNativePages,idle)==40, "provider ABI");
+#endif
 #include <stdio.h>
 #include <string.h>
 
@@ -51,18 +64,17 @@ static int32_t ARCANE_PLUGIN_CALL Reply(void* context, const char* text)
 
 static int CheckTools(const ArcanePluginApi* plugin)
 {
-    CHECK(!strcmp(plugin->id, "example.render.routes"));
+    CHECK(!strcmp(plugin->id, "example.hello.cpp"));
     CHECK(!plugin->query(plugin->instance, ARCANE_PLUGIN_COMMANDS_V1));
     const ArcanePluginLanguage* language = plugin->query(plugin->instance, ARCANE_PLUGIN_LANGUAGE_V1);
     CHECK(language && language->size >= sizeof(*language) && language->changed);
     const char* supported[] = {"en-US", "zh-CN"};
-    char progress[] = "Checking render batch";
+    char progress[] = "Converting RGB";
     ArcaneLanguageText strings[] = {
-        {"example.render.routes.Lookup", progress},
-        {"example.render.routes.Missing", "Batch not found"},
-        {"example.render.routes.Invalid", "Invalid number"}
+        {"example.hello.cpp.Convert", progress},
+        {"example.hello.cpp.Invalid", "Out of range"}
     };
-    ArcaneLanguageView state = {sizeof(state), "en-US", "en-US", 2, supported, 3, strings};
+    ArcaneLanguageView state = {sizeof(state), "en-US", "en-US", 2, supported, 2, strings};
     CHECK(language->changed(language->context, &state) == ARCANE_PLUGIN_OK);
     progress[0] = '!'; /* The SDK must not retain a pointer from a previous notification. */
     CHECK(language->changed(language->context, NULL) == ARCANE_PLUGIN_FAILED);
@@ -73,16 +85,17 @@ static int CheckTools(const ArcanePluginApi* plugin)
     CHECK(table && table->size >= sizeof(*table) && table->count == 1 && table->tools);
     const ArcanePluginTool* tool = table->tools;
     CHECK(tool->invoke && tool->flags == ARCANE_TOOL_PROJECT_ONLY);
-    CHECK(!strcmp(tool->name, "lookup_render_queue") && tool->description[0]);
-    CHECK(strstr(tool->inputSchema, "\"batch\"") && !strstr(tool->description, "RX-4PT9"));
+    CHECK(!strcmp(tool->name, "color_hex") && tool->description[0]);
+    CHECK(strstr(tool->inputSchema, "\"rgb\"") && !strstr(tool->description, "#0000FF"));
 
     Receipt receipt = {0};
-    ArcaneToolCall call = {sizeof(call), "test", "/demo", "session", "request", "{\"batch\":7319}",
+    ArcaneToolCall call = {sizeof(call), "test", "/demo", "session", "request", "{\"rgb\":255}",
         &receipt, Cancelled, Progress, Reply};
+    CHECK(arcane_tool_resources(&call)==NULL);
     CHECK(tool->invoke(tool->context, &call) == ARCANE_PLUGIN_OK);
-    CHECK(!strcmp(receipt.progress, "Checking render batch"));
+    CHECK(!strcmp(receipt.progress, "Converting RGB"));
     CHECK(receipt.updates == 1 && !strcmp(receipt.body,
-        "{\"batch\":7319,\"queue\":\"Orchid-7\",\"receipt\":\"RX-4PT9\"}"));
+        "{\"rgb\":255,\"hex\":\"#0000FF\"}"));
     receipt.cancelled = 1;
     receipt.body[0] = 0;
     CHECK(tool->invoke(tool->context, &call) == ARCANE_TOOL_CANCELLED);
@@ -90,18 +103,21 @@ static int CheckTools(const ArcanePluginApi* plugin)
     receipt.cancelled = 0;
     state.language = state.locale = "zh-CN";
     strings[0].value = "Check (zh-CN)";
-    strings[1].value = "Not found (zh-CN)";
+    strings[1].value = "Out of range (zh-CN)";
     CHECK(language->changed(language->context, &state) == ARCANE_PLUGIN_OK);
     strings[0].value = "Should not publish";
     strings[1].key = strings[0].key;
     CHECK(language->changed(language->context, &state) == ARCANE_PLUGIN_FAILED);
-    call.argumentsJson = "{\"batch\":7318}";
-    CHECK(tool->invoke(tool->context, &call) == ARCANE_PLUGIN_FAILED);
-    CHECK(!strcmp(receipt.progress, "Check (zh-CN)") && !strcmp(receipt.body, "Not found (zh-CN)"));
+    call.argumentsJson = "{\"rgb\":16777216}";
+    CHECK(tool->invoke(tool->context, &call) == ARCANE_TOOL_INVALID_ARGUMENTS);
+    CHECK(!strcmp(receipt.progress, "Converting RGB") && !strcmp(receipt.body, "Out of range (zh-CN)"));
     receipt.body[0] = 0;
-    call.argumentsJson = "{\"batch\":99}";
-    CHECK(tool->invoke(tool->context, &call) == ARCANE_TOOL_INVALID_ARGUMENTS && !strcmp(receipt.body, "Invalid number"));
-    CHECK(receipt.updates == 2);
+    call.argumentsJson = "{\"rgb\":null}";
+    CHECK(tool->invoke(tool->context, &call) == ARCANE_TOOL_INVALID_ARGUMENTS && !strcmp(receipt.body, "Out of range (zh-CN)"));
+    receipt.body[0] = 0;
+    call.argumentsJson = "{\"rgb\":0}";
+    CHECK(tool->invoke(tool->context, &call) == ARCANE_PLUGIN_OK);
+    CHECK(!strcmp(receipt.progress, "Check (zh-CN)") && receipt.updates == 2);
     call.size--;
     CHECK(tool->invoke(tool->context, &call) == ARCANE_PLUGIN_FAILED);
     return 0;

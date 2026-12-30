@@ -5,7 +5,7 @@
   "category": "文档",
   "description": "演示同一后缀的两个独立入口、选区、命令和版本化草稿。",
   "usage": "在项目中右键 UTF-8 的 .md 文件，选择 Markdown 阅读器或 Markdown 工作室。示例显示 Markdown 源文。",
-  "version": "1.0.0-alpha.2",
+  "version": "1.0.0-alpha.3",
   "runtime": "python",
   "sdkVersion": 1,
   "platforms": ["Windows", "HarmonyOS"],

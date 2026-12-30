@@ -22,7 +22,7 @@ from arcane.web import _component, _IMAGES
 _EXAMPLES = SDK / "Examples"
 if not _EXAMPLES.is_dir():
     _EXAMPLES = SDK / "examples"
-_NATIVE = {"arkui": ("harmonyos", "NativeCard"), "winui": ("windows", "ShotCards")}
+_NATIVE = {"arkui": ("harmonyos", "HelloArcaneNexus/HarmonyOS"), "winui": ("windows", "HelloArcaneNexus/Windows")}
 
 _MAIN = '''from pathlib import Path
 import arcane as anx
@@ -231,27 +231,22 @@ def _native_project(template: str, plugin_id: str, name: str) -> tuple[dict, dic
     manifest = json.loads((root / "plugin.arcanenexus").read_bytes())
     old_id = manifest["id"]
     manifest.update(id=plugin_id, name=name, author="")
+    for handler in manifest.get("fileHandlers", []):
+        handler["page"] = plugin_id + handler["page"][len(old_id):]
+    files = {"Palette.h": (root.parent / "Cpp/Palette.h").read_text(encoding="utf-8")}
+    source = "Card.cpp" if template == "arkui" else "HelloWinUI.cpp"
+    files[source] = (root / source).read_text(encoding="utf-8").replace("../Cpp/Palette.h", "Palette.h").replace(old_id, plugin_id)
     if template == "arkui":
-        # The ArkUI CMake entry reads the ID from this manifest.
-        return manifest, {file: (root / file).read_text(encoding="utf-8") for file in ("Card.cpp", "CMakeLists.txt")}
+        files["CMakeLists.txt"] = (root / "CMakeLists.txt").read_text(encoding="utf-8")
+        return manifest, files
 
-    # WinUI also uses the example's identity in menu commands, resource keys and a global tool name.
     text_key = manifest["textKey"]
     manifest["textKey"] = plugin_id
-    menu = "Workbench.Menu.Help.ExampleShotCards"
-    leaf = plugin_id.replace(".", "_")
-    menu_path = "Workbench.Menu.Help." + leaf
-    tool = leaf + "_frames"
-    source = (root / "ShotCards.cpp").read_text(encoding="utf-8")
-    project = (root / "ShotCards.vcxproj").read_text(encoding="utf-8")
-    files = {
-        "ShotCards.cpp": source.replace(old_id, plugin_id).replace(text_key, plugin_id)
-                              .replace(menu, menu_path).replace("example_count_shot_frames", tool),
-        "ShotCards.vcxproj": re.sub(r"<ProjectGuid>.*?</ProjectGuid>", f"<ProjectGuid>{{{uuid.uuid4()}}}</ProjectGuid>", project),
-    }
+    project = (root / "HelloWinUI.vcxproj").read_text(encoding="utf-8")
+    files["HelloWinUI.vcxproj"] = re.sub(r"<ProjectGuid>.*?</ProjectGuid>", f"<ProjectGuid>{{{uuid.uuid4()}}}</ProjectGuid>", project)
     for file in manifest["localization"]["resources"].values():
         catalog = json.loads((root / file).read_bytes())
-        catalog = {key.replace(text_key, plugin_id).replace(menu, menu_path): value
+        catalog = {key.replace(text_key, plugin_id): value
                    for key, value in catalog.items()}
         catalog[plugin_id + ".Name"] = name
         files[file] = json.dumps(catalog, ensure_ascii=False, indent=2) + "\n"
@@ -401,8 +396,6 @@ def _manifest(data: bytes) -> tuple[str, list[str]]:
     requirements = value.get("pythonRequirements", [])
     if not isinstance(requirements, list) or any(not isinstance(s, str) or not s.strip() for s in requirements):
         raise PluginError("pythonRequirements 各项应为非空依赖名或版本要求")
-    if value.get("option") or value.get("dataDirectory"):
-        raise PluginError("此打包器不处理独立窗口启动选项")
     platforms = value.get("platforms")
     if (not isinstance(platforms, list) or platforms and "Windows" not in platforms and "HarmonyOS" not in platforms
             or any(not isinstance(item, str) or not _IDENTIFIER.fullmatch(item)
@@ -442,6 +435,16 @@ def _manifest(data: bytes) -> tuple[str, list[str]]:
         target = "Windows" if suffix == ".dll" else "HarmonyOS"
         if target not in platforms:
             raise PluginError(f"{suffix} 入口要求 platforms 包含 {target}")
+    # ResolveStandalone loads the enabled Windows module in the host process.
+    # Match the manifest's identifier and single directory component rules.
+    option, directory = value.get("option", ""), value.get("dataDirectory", "")
+    if option or directory:
+        if value["runtime"] != "native" or suffix != ".dll":
+            raise PluginError("独立窗口启动选项仅适用于 Windows 进程内原生插件")
+        if (not option.startswith("--") or not _IDENTIFIER.fullmatch(option[2:])
+                or option[2:] in (".", "..") or not directory):
+            raise PluginError("独立窗口需要同时声明 option（--加标识符）和 dataDirectory（单个目录名）")
+        _component(directory)
     services = value.get("services", {})
     if not isinstance(services,dict):
         raise PluginError("services 须为对象")
@@ -597,10 +600,10 @@ def main():
                     "语言和目标平台均为必填，取值不区分大小写。双平台脚本共用一个包，C++ 共用源码并分别构建。",
         epilog="""创建示例
   python %(prog)s Hello --name "问候助手" --language python --platform both
-  python %(prog)s Ledger --lang ts --platform windows
-  python %(prog)s Render --lang cpp --platform harmonyos
+  python %(prog)s HelloTS --lang ts --platform windows
+  python %(prog)s HelloCpp --lang cpp --platform harmonyos
 
-Python 可直接打包。TypeScript 先运行 tsc -p Ledger。C++ 用目标工具链构建后打包。
+Python 可直接打包。TypeScript 先运行 tsc -p HelloTS。C++ 用目标工具链构建后打包。
 运行 python arcanenexusdev.py help pack 查看打包示例。""")
     create.add_argument("folder", type=Path, help="要创建的工程目录，须尚不存在")
     create.add_argument("--name", help="插件显示名称，默认使用新目录名")
@@ -618,8 +621,8 @@ Python 可直接打包。TypeScript 先运行 tsc -p Ledger。C++ 用目标工�
         description="沿用 plugin.arcanenexus 的插件 ID，验证清单和入口文件并生成 .arcplugin。已有文件不会被覆盖。",
         epilog="""打包示例
   python %(prog)s Hello build/Hello.arcplugin
-  python %(prog)s Ledger build/Ledger.arcplugin
-  python %(prog)s build/render/package/Release build/Render.arcplugin
+  python %(prog)s HelloTS build/HelloTS.arcplugin
+  python %(prog)s build/HelloCpp/package/Release build/HelloCpp.arcplugin
   python %(prog)s examples/FileNotes build/FileNotes.arcplugin --include page.html
 
 Python 和 TypeScript 模板从工程根目录打包。C++ 从构建产物目录打包，鸿蒙原生库按设备要求先签名。""")

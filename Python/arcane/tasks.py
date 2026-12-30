@@ -52,6 +52,14 @@ class Task:
         self._ready = threading.Event()
         self._stop = threading.Event()
         self._closed = False
+        self._resources = self._resource_mail = None
+
+    def _cancel(self):
+        self._stop.set()
+        # A stopped host may retire the tool before replying to a nested query.
+        mail = self._resource_mail
+        if mail is not None:
+            mail.put(None)
 
     @property
     def id(self) -> str:
@@ -103,6 +111,7 @@ class Task:
         except BaseException as error:
             frame = self._frame("error", error_text(error))
         finally:
+            self._resources = None
             if tool_context is None:
                 context._emit = None
         self._group.finish(self, frame)
@@ -169,7 +178,7 @@ class TaskGroup:
             if not pair or pair[0]._channel != channel or pair[0]._closed:
                 raise PluginError("当前页面没有此运行中任务")
             task, future = pair
-            task._stop.set()
+            task._cancel()
             queued = future.cancel()
         if queued:
             self.finish(task, task._frame("cancelled", None))
@@ -181,7 +190,7 @@ class TaskGroup:
             for task, future in list(self._active.values()):
                 if task._channel == channel:
                     task._closed = True
-                    task._stop.set()
+                    task._cancel()
                     if future.cancel():
                         self._active.pop(task.id, None)
 
@@ -190,7 +199,7 @@ class TaskGroup:
             self._closing = True
             for task, _ in self._active.values():
                 task._closed = True
-                task._stop.set()
+                task._cancel()
                 task._ready.set()
         self._pool.shutdown(wait=True, cancel_futures=True)
         with self._state:

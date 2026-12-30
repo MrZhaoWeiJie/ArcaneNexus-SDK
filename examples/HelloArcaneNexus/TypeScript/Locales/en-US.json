@@ -1,0 +1,8 @@
+{
+  "example.hello.ts.Name": "Hello ArcaneNexus · TypeScript",
+  "example.hello.ts.Category": "SDK examples",
+  "example.hello.ts.Description": "Convert a 24-bit RGB value to a hex color.",
+  "example.hello.ts.Usage": "Ask for the hex color of an RGB integer in a project.",
+  "example.hello.ts.Convert": "Converting RGB",
+  "example.hello.ts.Invalid": "Expected an integer from 0 to 16777215."
+}

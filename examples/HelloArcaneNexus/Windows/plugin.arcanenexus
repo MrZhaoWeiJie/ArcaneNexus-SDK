@@ -1,0 +1,37 @@
+{
+  "id": "example.hello.native",
+  "name": "Hello ArcaneNexus · WinUI",
+  "author": "ArcaneNexus",
+  "category": "SDK 示例",
+  "description": "打开原生色板，使用合成图形绘制颜色。",
+  "usage": "从＋打开原生组件。",
+  "version": "1.0.0-alpha.3",
+  "sdkVersion": 1,
+  "runtime": "native",
+  "module": "HelloWinUI.dll",
+  "platforms": [
+    "Windows"
+  ],
+  "textKey": "Workbench.Plugin.HelloArcaneNexus",
+  "localization": {
+    "default": "en-US",
+    "resources": {
+      "en-US": "Locales/en-US.json",
+      "zh-CN": "Locales/zh-CN.json"
+    }
+  },
+  "fileHandlers": [
+    {
+      "id": "text",
+      "name": "Hello ArcaneNexus · Text",
+      "page": "example.hello.native.text",
+      "extensions": [
+        ".anxcard"
+      ],
+      "sources": [
+        "project",
+        "attachment"
+      ]
+    }
+  ]
+}

@@ -1,6 +1,12 @@
 # C 与 C++ 插件开发指南
 
-基础 SDK 提供版本化 C 接口和可选的 C++ 包装器。它适合添加帮助菜单命令、提供进程内服务、调用可用的媒体服务。需要带界面的标签页时，可使用 [Python 与 Web](Python插件与SDK.md)。编译原生页面请用[统一 SDK](NativePages.md)中目标平台的接口和导入库。开发机可以与目标系统不同，具体命令见[插件开发 Skill](../skills/arcane-plugin-development/SKILL.md)。
+基础 SDK 提供版本化 C 接口和可选的 C++ 包装器。它适合添加帮助菜单命令、提供进程内服务、调用可用的媒体服务。需要带界面的标签页时，可使用 [Python 与 Web](Python插件与SDK.md)。编译原生页面请用[统一 SDK](NativePages.md)中目标平台的接口和构建脚本。开发机可以与目标系统不同，具体命令见[插件开发 Skill](../skills/arcane-plugin-development/SKILL.md)。
+
+## 页面接口的选择
+
+创建自绘标签页或原生控件页，可以先看 [Hello 与可选页面接口](NativePages.md)。静态文件关联放在清单。依赖设备能力时，可通过 `arcane.file.handlers/1` 在启用时返回可用项。一个工厂的多种打开方式可由 `arcane.page.presets/1` 提供。两者都不授予文件访问权，也不接管标签页实例和批注来源。
+
+随附插件和第三方插件共用查询入口。插件返回的表须在该激活期间保持有效，指针和回执按对应头文件规定借用。只在提供方释放自己分配的对象。启用新能力前检查表版本、长度和必要回调。依赖平台 C++ 工厂的功能仍需要匹配平台工具链。
 
 ## 从 Hello 开始
 
@@ -16,6 +22,94 @@ target_link_libraries(MyCommand PRIVATE ArcaneNexus::PluginSDK)
 ```
 
 该目标只负责提供头文件搜索路径。C 项目可以直接包含 [ArcanePlugin.h](../include/ArcanePlugin.h)。DLL 的目标架构必须与宿主一致。开发包的 CMake 版本、清单 `sdkVersion` 对应的 C ABI 版本和各个服务的版本分别检查。C ABI v1 通过函数表传递指针和固定宽度字段，不跨模块传递 STL 容器或 C++ 对象的所有权。
+
+## 项目资源查询 · Project resources
+
+从 1.0.0-alpha.3 开始，插件工具可以在自己的工作线程通过 `arcane.resources/1` 查询当前项目。Windows 和鸿蒙共用同一协议。功能页和能力查询工具只读，正式执行的项目工具按获准的范围读写。路径相对项目根，使用 `/` 分隔。宿主确定项目及授权，不接受插件指定其他项目。全局会话、限定文件委派和已关闭项目不能取得完整项目访问权。原版 alpha.2 没有这项接口。
+
+| 需求 | 请求 | 结果 |
+| --- | --- | --- |
+| 检查路径 | `{"op":"stat","paths":["Assets","Assets/a.glb","missing"]}`，也可用 `exists` | `items` 按输入顺序包含 `path`、`ok`，成功有 `exists`、`kind` 和可用时的 `bytes`。区分 `file`、`directory`、`other`、`missing`。失败用 `error`，不要把拒绝当成不存在。 |
+| 枚举或搜索 | `{"op":"search","root":"Assets","keyword":"car","extensions":[".glb",".gltf"],"kind":"file","limit":50}` | `list` 默认查直接子项，`search` 默认递归，均可指定 `recursive`。默认根为 `.`，`kind` 可取 `any`、`directory` 或 `file`。关键词匹配项目相对路径，后缀数组只匹配文件。两者忽略 ASCII 大小写。 |
+| 读取版本化内容 | `{"op":"read","paths":["a.txt","b.txt"],"encoding":"utf8"}` | 每个成功项有 `data`、`encoding` 和 `version`。文本默认 UTF-8，二进制选择 `base64`。单项失败不会丢弃同批其他结果。 |
+
+查询页返回 `items`、`revision`、`indexing`、`needsRefresh`、`next`。下一页保持筛选条件，传 `offset=next` 和原来的 `revision`，直到 `next` 为空。版本变化后丢弃旧游标重新查询。索引构建中或待刷新时不能根据空页判定文件已删除，精确判断请用 `stat`。
+
+```python
+# Python Plugin.tool 的 context，单个字符串和数组都接受。
+page = context.resources.search("Assets", keyword="car", extensions=[".glb", ".gltf"])
+rows = context.resources.stat(["Assets", "Assets/car.glb"])["items"]
+```
+
+```ts
+// TypeScript tool handler. Await each request within the same invocation.
+const page = await ctx.resources.search("Assets", {kind:"file", extensions:[".glb"]});
+const files = await ctx.resources.read(["config.json", "notes.txt"]);
+```
+
+```cpp
+#include <ArcaneResources.hpp>
+// Inside the current ArcanePluginTool callback. Catch exceptions before returning to C.
+if (auto api = arcane_tool_resources(call)) {
+    arcane::sdk::ResourceClient files(*api);
+    auto page = files.Query(R"({"op":"list","root":"."})");
+    auto [bytes, version] = files.ReadVersioned("Assets/car.glb");
+}
+```
+
+C 开发者使用 [ArcaneResources.h](../include/ArcaneResources.h)。`arcane_tool_resources` 检查可选尾部，旧版宿主只传原来的 `ArcaneToolCall` 时返回空。只在本次工具调用线程使用服务表，回调返回前复制需要保留的字节和版本。C++ 工作台适配器还可在 `ResourceScope::WithResources` 的回调中借用同一张表。原生文件字节直接走 `read` 回调，独立进程按工作端协议传输数据。
+
+Web 功能页须在 `queries` 中显式加入 `"resource.query"`。然后使用 `await arcane.resources.search(".", {kind:"file"})` 或 `await arcane.resources.stat("Assets")`。旧声明 `resource.files` 仍仅返回文件树。原生 V1 功能页可声明相同查询，在 `state` 到达后用 `host.post` 发送下列消息，在原实例的 `reply` 中按 `id` 取得 `result` 或 `error`。不要在 UI 线程等待。编辑器仍应使用原有文件页的草稿与提交接口。
+
+```json
+{"op":"resource.query","id":"models","args":{"op":"search","root":".","extensions":[".glb"]}}
+```
+
+**English.** The alpha.3 host supplies an invocation-scoped service on Windows and HarmonyOS. Tool callbacks use `context.resources` in Python, `ctx.resources` in TypeScript, and `arcane_tool_resources(call)` in C or C++. Check availability on older hosts. Views must explicitly declare `resource.query` before using `arcane.resources` or the native message above. Paths are relative to the current project. Use `list` for direct children and `search` for recursive matches. Keep the same revision when following the returned cursor. Pending or stale indexes cannot prove absence. Check each ordered result's `ok` before reading `exists`, `data` or `version`. An inaccessible path is an error. Existing file editors continue to save through the draft and commit channel.
+
+### 正文搜索与更新通知
+
+工具和页面可以使用 `{"op":"searchText","keyword":"texture","root":"Assets"}`。Python 工具调用 `context.resources.search_text("texture", root="Assets")`，TS 与 Web 使用 `await resources.searchText("texture", {root:"Assets"})`。逐行搜索区分大小写的 UTF-8 单行字面文本，`limit` 为可选的命中数。结果含 `matches`、从 1 起算的行号和字节列、摘录与 `complete`。存在跳过项或中断时，不能把无结果解释成项目中一定不存在该内容。
+
+普通项目功能页声明 `events:["workspace.changed"]` 后，Web 用 `const off = await arcane.resources.watch(({revision}) => refresh(revision))` 观察文件树修订变化，撤销调用 `off()`。原生 V1 页面声明同一事件后，接收 `{"type":"resource.changed","revision":42}`。通知只携带修订号，页面再按需查询。多次变化可能合并，文件树修订号不代替具体文件的内容版本。
+
+### 工具写入与附件交接 · Tool mutations and attachments
+
+在已获准执行的项目工具中调用，写入由宿主关联当前会话和本轮变更。普通页面不能借 `resource.query` 写盘，已打开文件的编辑沿用草稿与保存接口。仍在使用 alpha.2 的用户可继续使用原插件，新功能需要匹配的宿主。
+
+| JSON 操作 | 每项参数 | 行为 |
+| --- | --- | --- |
+| `write` | `path, data, encoding?, expectedVersion?` | 缺省或空版本仅新建。替换需传 `read` 返回的原内容版本。默认 UTF-8，二进制指定 `base64`。 |
+| `createDirectory` | `path` | 在已有目录下创建一级子目录。 |
+| `copy`、`move` | `source, destination` | 复制、移动或改名，保留已有目标，拒绝把目录复制到自身内部。 |
+| `remove` | `path, expectedVersion` | 只移除匹配版本的普通文件或空目录。文件用 `read` 的版本，目录用 `stat` 的版本。 |
+| `importAttachment` | `path` | 从项目文件生成会话附件，返回 `id`。 |
+| `exportAttachment` | `id, path` | 只将本次工具导入的附件保存到新的项目相对路径，不能用其他会话的 ID 访问附件。 |
+
+```python
+# 在插件工具回调内使用。目录和附件操作也支持单项。
+files = context.resources
+first = files.write({"path": "notes.txt", "data": "first"})["items"][0]
+if first["ok"]:
+    result = files.write({"path": "notes.txt", "data": "second",
+                          "expectedVersion": first["version"]})
+    if not result["items"][0]["ok"]:
+        return result
+    return files.import_attachment("notes.txt")
+return {"items": [first]}
+```
+
+```ts
+const result = await ctx.resources.copy([
+  {source: "design.png", destination: "preview.png"},
+  {source: "report.txt", destination: "report-copy.txt"}
+]);
+return result.items.filter(item => !item.ok);
+```
+
+C 和 C++ 使用同一张 `arcane.resources/1` 表的 `query` 函数。例如 `{"op":"write","items":[{"path":"result.txt","data":"ok"}]}`。所有写入按顺序返回 `items`，逐项检查 `ok`。版本冲突时重新读取、核对修改，不能去掉版本强行覆盖。成功项已经提交，停止、丢失回执、插件后续报错时先向宿主核实状态，勿重放整批。
+
+**English.** Use `searchText` for literal text and check `complete` along with the matching lines. Project views can subscribe to tree revisions by declaring `workspace.changed`. They get a revision signal and can refresh their own data. An authorized project tool can call `write`, `createDirectory`, `copy`, `move`, `remove`, `importAttachment` and `exportAttachment`. Python uses snake_case method names. For replacements pass the content version returned by `read`. Omitting it creates a new file exclusively. Removing an empty directory requires its `stat` version. Export only attachments imported during the same invocation to new project paths. Each operation commits individually. Check ordered results before retrying and retain the original version on conflict.
 
 ## 用新工程构建鸿蒙 C 接口插件
 
@@ -43,11 +137,11 @@ python arcanenexusdev.py pack build/greeting-oh/package/Release build/Greeting-H
 
 ## Windows 与鸿蒙的原生页面
 
-从[原生插件快速开始](NativePages.md)下载统一 SDK。Windows 的 `--template winui` 生成 [ShotCards](../examples/ShotCards/ShotCards.cpp)，用 MSBuild 构建 x64 DLL，`ArcaneSdkDir` 指向 `Native/Windows/`。鸿蒙的 `--template arkui` 生成 [NativeCard](../examples/NativeCard/Card.cpp)，用正式版 Native SDK `26.0.1.130` 分别生成 ARM64 或 x86_64 的 SO。
+[原生插件快速开始](NativePages.md)说明 `arcane.page.native/1` 的声明、创建、批注与回跳。两端共用 [C 表](../include/ArcaneNativePages.h) 和[插件侧 C++ 包装器](../include/ArcaneNativePages.hpp)。宿主传递页实例专用的 `post` 函数。WinUI 示例交付独立控件和合成图形，ArkUI 示例交付未挂载的节点。两端都由分配方释放资源。
 
-鸿蒙页面插件通过 `find_package(ArcaneNexusHarmonySDK CONFIG REQUIRED)` 引用原生 SDK。把 `ArcaneNexusHarmonySDK_DIR` 指向 `Native/HarmonyOS/`，使用 `c++_shared`。上方普通 C 插件命令采用的静态运行库不能用于 ArkUI 页面。`libarcaneworkbench.so` 只用于链接。只打包插件的清单、模块和声明的资源。
+需要异步操作时，可同时提供 [ArcanePageControl.h](../include/ArcanePageControl.h)。接管、窗口重挂或停用时撤回原请求的授权。后台只持有经保留的授权表，详见[单次派发与回执](NativePages.md)。图形与浏览器的能力表同样按名称独立查询，不改变原生页面和基础插件表的大小。
 
-随包插件与外部插件共用 `ArcanePluginEntry`。六个工作台插件查询 `arcane.arkui/6` 页面接口，媒体引擎只使用服务接口。只使用基础 C 接口的工具、服务和 Web 页面可继续使用本基础 SDK。启用原生页面时会核对工具链、运行库、构建配置和页面接口。外部动态库还须满足设备的签名和加载权限。
+本入口在 alpha.2 之后加入。原版工作台 C++ 页面 ABI 6 仍保留精确指纹检查。SDK 的 `nativePageAbi` 说明页面头文件版本，`pluginAbi` 说明基础入口版本，`workbenchInterface` 描述平台 C++ 扩展。扩展版本与客户端版本分别维护。
 
 ## 入口与命令
 
@@ -58,11 +152,11 @@ python arcanenexusdev.py pack build/greeting-oh/package/Release build/Greeting-H
 
 ## 随插件提供界面语言
 
-在 `plugin.arcanenexus` 的根对象中加入以下字段。每个路径从插件包根目录开始。对应文件是 UTF-8 JSON 对象，包含一层稳定键和字符串值。示例见 [中文](../examples/RenderRoutes/Locales/zh-CN.json)和[英文](../examples/RenderRoutes/Locales/en-US.json)。
+示例在清单中引用以下语言资源。路径相对于插件包根目录。
 
 ```json
 {
-  "textKey": "example.render.routes",
+  "textKey": "example.hello.cpp",
   "localization": {
     "default": "en-US",
     "resources": {"en-US": "Locales/en-US.json", "zh-CN": "Locales/zh-CN.json"}
@@ -75,10 +169,10 @@ python arcanenexusdev.py pack build/greeting-oh/package/Release build/Greeting-H
 启用时，宿主按本次启用代次登记语言资源。收到的 `language` 为宿主界面语言，`supported` 是该插件声明的语言列表，`locale` 是按完整标签、基础语言、默认语言依次匹配到的资源。查词时缺失的键从默认语言补齐。登记一种语言不会翻译宿主的其他界面。切换语言后，宿主向本代发送新快照。停用时自动撤回。重新启用从当前语言开始。
 
 - C 接口在 `query` 收到 `ARCANE_PLUGIN_LANGUAGE_V1` 时返回 `ArcanePluginLanguage`。表与上下文由插件持有至销毁。每次 `changed` 都接收完整的 `ArcaneLanguageView`，所有字段仅在这次回调期间可借用。成功返回 `ARCANE_PLUGIN_OK`，失败返回 `ARCANE_PLUGIN_FAILED`。禁止等待窗口、直接触碰控件或把异常带出 ABI。
-- [C++ 示例](../examples/RenderRoutes/RenderRoutes.cpp)在实例中保存 `ArcanePluginLanguage language_ = arcane::sdk::Language(*this)`，由 `Query` 返回其地址。实现 `void LanguageChanged(arcane::sdk::LanguageSnapshot value)` 接收自有副本。每次工具调用读取一次快照，使用 `value.Text("example.render.routes.Lookup")` 取词，必要时传第二个参数指定缺词回退。语言切换不重放在途调用。进程内和本地独立进程共用这套接口。
-- [Python 示例](../examples/RenderRoutesPython/main.py)使用 `@plugin.on_language_changed` 接收不可变的语言快照，调用 `plugin.language.text(key)` 查词。[TypeScript 示例](../examples/RenderRoutesTS/main.mts)通过 `onLanguageChanged(state)` 接收通知，调用 `ctx.language.text(key)` 查词。
+- [C++ 示例](../examples/HelloArcaneNexus/Cpp/HelloColor.cpp)在实例中保存 `ArcanePluginLanguage language_ = arcane::sdk::Language(*this)`，由 `Query` 返回其地址。实现 `void LanguageChanged(arcane::sdk::LanguageSnapshot value)` 接收自有副本。每次工具调用读取一次快照，使用 `value.Text("example.hello.cpp.Convert")` 取词，必要时传第二个参数指定缺词回退。语言切换不重放在途调用。进程内和本地独立进程共用这套接口。
+- [Python](../examples/HelloArcaneNexus/main.py) 在调用时读取 `plugin.language`，[TypeScript](../examples/HelloArcaneNexus/TypeScript/main.mts) 在当前调用的 `ctx.language` 取词。
 
-按下方独立进程步骤安装任一示例。切换中英文后分别查询批次 `7319`，进度提示应为“正在核对渲染批次”或“Checking render batch”。两次的队列和回执应相同。停用插件，切到另一种语言再启用，首个查询应使用这时的语言。
+切换中英文后对同一 RGB 整数 255 调用工具。进度应为“正在转换颜色”或“Converting RGB”，结果均为 `#0000FF`。
 
 ## 按页面登记快捷键
 
@@ -126,7 +220,7 @@ C 插件在 `query` 收到 `ARCANE_PLUGIN_SETTINGS_V1` 时返回 `ArcanePluginSe
 
 ## 为 Agent 提供可调用的 C++ 功能
 
-[RenderRoutes](../examples/RenderRoutes/RenderRoutes.cpp) 只使用公开头文件。普通菜单和服务表保留各自的入口。用同一个查询函数响应 [ArcaneTools.h](../include/ArcaneTools.h) 的可选标识 `ARCANE_PLUGIN_TOOLS_V1`，无需修改基础 ABI 或创建 MCP 服务。
+[HelloColor](../examples/HelloArcaneNexus/Cpp/HelloColor.cpp) 只使用公开头文件。普通菜单和服务表保留各自的入口。用同一个查询函数响应 [ArcaneTools.h](../include/ArcaneTools.h) 的可选标识 `ARCANE_PLUGIN_TOOLS_V1`，无需修改基础 ABI 或创建 MCP 服务。
 
 1. 在插件实例存活期间持有 `ArcanePluginTools`、`ArcanePluginTool` 数组、字符串和回调上下文。返回表前填写大小、数量和指针。宿主在启用时读取声明，停用后自动撤回。
 2. `invoke` 在后台同步执行，多个会话可并发。先检查 `ArcaneToolCall.size`，再读已经校验过的 `argumentsJson`、作用域、会话与调用 ID。全局会话的 `projectPath` 为空指针。只可在当前回调线程、返回前使用这些借用值和函数指针。异常由插件内部处理。
@@ -181,24 +275,24 @@ C 插件在 `query` 收到 `ARCANE_PLUGIN_SETTINGS_V1` 时返回 `ArcanePluginSe
 
 ## 构建和打包三种语言的示例
 
-以下命令在公开 SDK 根目录运行。示例工具都按需发现。用批次 `7319` 对照预期队列 `Orchid-7` 和回执 `RX-4PT9`。C++ 两种模式使用同一 ID，一次安装一种。
+以下命令从 SDK 根目录执行。每次启用一种实现，输入 `{"rgb":255}` 应返回 `{"rgb":255,"hex":"#0000FF"}`。C++ 两种模式共用一个 ID。
 
 ```powershell
 $sdk = (Get-Location).Path
-cmake -S examples/RenderRoutes -B build/routes -A x64 "-DCMAKE_PREFIX_PATH=$sdk" -DARCANE_ISOLATED=ON
-cmake --build build/routes --config Release
-python arcanenexusdev.py pack build/routes/package/Release build/Routes.arcplugin
-python arcanenexusdev.py pack examples/RenderRoutesPython build/RoutesPython.arcplugin
-tsc --target es2022 --module nodenext --strict --outDir build/routes-ts examples/RenderRoutesTS/main.mts
-Copy-Item -LiteralPath examples/RenderRoutesTS/plugin.arcanenexus -Destination build/routes-ts
-Copy-Item -LiteralPath examples/RenderRoutesTS/Locales -Destination build/routes-ts -Recurse
-python arcanenexusdev.py pack build/routes-ts build/RoutesTS.arcplugin
+cmake -S examples/HelloArcaneNexus/Cpp -B build/color -A x64 "-DCMAKE_PREFIX_PATH=$sdk" -DARCANE_ISOLATED=ON
+cmake --build build/color --config Release
+python arcanenexusdev.py pack build/color/package/Release build/Color.arcplugin
+python arcanenexusdev.py pack examples/HelloArcaneNexus build/ColorPython.arcplugin
+tsc --target es2022 --module nodenext --strict --outDir build/color-ts examples/HelloArcaneNexus/TypeScript/main.mts
+Copy-Item -LiteralPath examples/HelloArcaneNexus/TypeScript/plugin.arcanenexus -Destination build/color-ts
+Copy-Item -LiteralPath examples/HelloArcaneNexus/TypeScript/Locales -Destination build/color-ts -Recurse
+python arcanenexusdev.py pack build/color-ts build/ColorTS.arcplugin
 ```
 
-针对鸿蒙 PC 的原生入口，先用鸿蒙 SDK 的 `hmos.toolchain.cmake` 为相应 ABI 构建 `RenderRoutes`，使用 `ARCANE_ISOLATED=OFF`。把按平台要求签名的 `libRenderRoutes.so`、生成的 `plugin.arcanenexus` 和 `Locales/` 放在同一个独立目录中。清单的 `runtime` 使用 `native`，`module` 为 `libRenderRoutes.so`，`platforms` 应包含 `HarmonyOS`。例如在目录 `build/routes-arm64` 准备好上述文件后执行以下命令。
+鸿蒙 C++ 工具使用 `hmos.toolchain.cmake` 和目标架构编译 `examples/HelloArcaneNexus/Cpp`，设置 `ARCANE_ISOLATED=OFF`。按目标设备要求签名 `libHelloColor.so`，与清单及 `Locales/` 一起打包。以下假定三项已放在 `build/color-arm64/`。
 
 ```powershell
-python -B arcanenexusdev.py pack build/routes-arm64 build/Routes-Harmony-arm64.arcplugin
+python -B arcanenexusdev.py pack build/color-arm64 build/Color-Harmony-arm64.arcplugin
 ```
 
 ## Windows 独立进程与本地服务
@@ -211,7 +305,7 @@ python -B arcanenexusdev.py pack build/routes-arm64 build/Routes-Harmony-arm64.a
 
 鸿蒙的 Python 设置可按 PEP 508 逐行指定 PyPI 依赖，也可以选取离线 wheel。原生扩展使用 CPython 3.12 和设备匹配的 `ohos_aarch64` 或 `ohos_x86_64` 标签，扩展应使用解释器可识别的 `.so` 或 `.abi3.so` 后缀，需要 CPython API 时链接子进程库 `libarcanepython.so`。不会构建源码包、执行安装脚本或加载 `.pth`。原生库仍受设备签名与加载限制。
 
-清单的 `services` 是可选对象。`provides`、`requires`、`optional` 各为数组，例如 `{"id":"example.routes/1","transport":"object"}`。`object` 通过已发布的根对象提供服务。`local` 仅用于进程内的 C 表，调用时用指定提供者的获取接口，或在唯一候选时直接获取。`arcane::sdk::ServiceLease` 接管一次归还，移动转移所有权。先检查激活状态，使用期间持有租约，在退出回调前归还，不缓存裸表。必需服务先启用，提供者撤回时消费者暂停。可选服务失效后由调用方选择其他提供者或继续工作。
+清单的 `services` 是可选对象。`provides`、`requires`、`optional` 各为数组，例如 `{"id":"example.palette/1","transport":"object"}`。`object` 通过已发布的根对象提供服务。`local` 仅用于进程内的 C 表，调用时用指定提供者的获取接口，或在唯一候选时直接获取。`arcane::sdk::ServiceLease` 接管一次归还，移动转移所有权。先检查激活状态，使用期间持有租约，在退出回调前归还，不缓存裸表。必需服务先启用，提供者撤回时消费者暂停。可选服务失效后由调用方选择其他提供者或继续工作。
 
 管理页的重新加载保留能导出的页面状态，进程退出后旧代对象引用失效。请先保存不能导出的草稿。若在原目录直接覆盖了文件，重新加载不能恢复旧文件。使用更新安装包可走备份与恢复流程。只有管理页的强制结束会主动中断整个独立工作进程，用户需核对已提交效果。插件不能接管全局会话调度。
 
@@ -220,8 +314,8 @@ python -B arcanenexusdev.py pack build/routes-arm64 build/Routes-Harmony-arm64.a
 ```json
 {
   "pluginServices": {
-    "defaults": [{"id":"example.routes/1","transport":"object","provider":"example.routes.ts"}],
-    "projects": {"project-id":[{"id":"example.routes/1","transport":"object","provider":"studio.routes"}]}
+    "defaults": [{"id":"example.palette/1","transport":"object","provider":"example.provider.ts"}],
+    "projects": {"project-id":[{"id":"example.palette/1","transport":"object","provider":"studio.routes"}]}
   }
 }
 ```

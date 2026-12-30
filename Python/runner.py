@@ -1,6 +1,7 @@
 """ArcaneNexus Python v1 worker. Launched by the host with -I -u -B."""
 import json
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from queue import Queue
 from threading import Event, Lock
 import os
@@ -39,6 +40,36 @@ class Calls:
             frame = encode(dict(error=error_text(exc), ok=False, rid=request["rid"]))
         self.tasks.send(frame)
 
+    def nested(self, rid, mail, body, blob, **route):
+        self.tasks.send_packet(packet({"invoke": body, "rid": rid, **route}, blob))
+        reply = mail.get()
+        if reply is None:
+            raise PluginError("对象连接已关闭")
+        answer, output = reply
+        if not answer["ok"]:
+            raise PluginError(answer["error"])
+        return answer["result"], output
+
+    def resource(self, rid, task, request):
+        # Only this callback owns the rid while the tool is running. Tool
+        # requests have no access to the general object-dispatch operation.
+        mail = Queue()
+        with self.lock:
+            if rid in self.routes or self.closed:
+                raise PluginError("resource_service_unavailable")
+            self.routes[rid] = (mail, task._stop)
+            task._resource_mail = mail
+        try:
+            task.check_cancelled()
+            result, _ = self.nested(rid, mail, {"service": "arcane.resources/1", "request": request},
+                                    b"", channel=task._channel, task=task.id)
+            return result
+        finally:
+            with self.lock:
+                task._resource_mail = None
+                self.routes.pop(rid, None)
+            task.check_cancelled()
+
     def dispatch(self, plugin, request, data):
         rid = request["rid"]
         mail = Queue()
@@ -51,14 +82,7 @@ class Calls:
         def nested(body, blob):
             if stop.is_set():
                 raise PluginError("object_call_cancelled")
-            self.tasks.send_packet(packet({"invoke": body, "rid": rid}, blob))
-            reply = mail.get()
-            if reply is None:
-                raise PluginError("对象连接已关闭")
-            answer, output = reply
-            if not answer["ok"]:
-                raise PluginError(answer["error"])
-            return answer["result"], output
+            return self.nested(rid, mail, body, blob)
 
         def invoke():
             token = _object_stop.set(stop)
@@ -182,6 +206,8 @@ def serve(entry, source, output):
                     reply = plugin._invoke(request, tasks)
                     if isinstance(reply, Task):
                         pending = reply
+                        if op == "tool" and tag and request.get("resource_service") == "arcane.resources/1":
+                            pending._resources = partial(calls.resource, request["rid"])
                         reply = {"result": {"id": pending.id}}
                 elif op == "cancel" and plugin is not None:
                     tasks.cancel(request["channel"], request["task"])

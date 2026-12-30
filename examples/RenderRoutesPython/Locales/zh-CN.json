@@ -1,8 +1,0 @@
-{
-  "example.routes.python.Name": "渲染队列 · Python",
-  "example.routes.python.Category": "渲染管理",
-  "example.routes.python.Description": "向项目会话提供渲染批次查询，使用随插件提供的示例记录。",
-  "example.routes.python.Usage": "在项目里问 Agent「渲染批次 7319 分配到哪条渲染队列，签收码是多少？」",
-  "example.routes.python.Lookup": "正在核对渲染批次",
-  "example.routes.python.Missing": "未找到渲染批次"
-}

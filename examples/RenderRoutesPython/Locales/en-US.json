@@ -1,8 +1,0 @@
-{
-  "example.routes.python.Name": "Render Queue · Python",
-  "example.routes.python.Category": "Render management",
-  "example.routes.python.Description": "Look up a render batch in this plugin's sample records.",
-  "example.routes.python.Usage": "Ask the agent which queue received batch 7319 and what its receipt code was.",
-  "example.routes.python.Lookup": "Checking render batch",
-  "example.routes.python.Missing": "Render batch not found"
-}

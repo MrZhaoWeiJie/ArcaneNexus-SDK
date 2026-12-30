@@ -5,8 +5,9 @@ from dataclasses import dataclass
 import inspect
 from pathlib import Path
 import re
+from threading import get_ident
 from types import MappingProxyType
-from typing import Callable, Mapping
+from typing import Callable, Literal, Mapping, Sequence, TypedDict, TypeVar
 
 from .context import Context, PluginError, PluginInfo, _path
 from .tasks import Task, TaskCancelled
@@ -15,7 +16,8 @@ from .environment import check_requirements
 from .web import load_web_document
 
 __all__ = ["Context", "OpenView", "Plugin", "PluginError", "PluginInfo", "Task", "TaskCancelled", "ToolContext",
-           "ApplicationError", "Event", "Frame", "Language", "app", "check_requirements"]
+           "ApplicationError", "Event", "Frame", "Language", "Resources", "ResourcePath", "ResourceWrite",
+           "ResourceTransfer", "ResourceRemove", "ResourceExport", "app", "check_requirements"]
 
 
 @dataclass(frozen=True)
@@ -45,6 +47,110 @@ class Language:
         return cls(language, locale, tuple(supported), MappingProxyType(dict(strings)))
 
 
+class ResourcePath(TypedDict):
+    path: str
+
+
+class _WriteData(ResourcePath):
+    data: str
+
+
+class ResourceWrite(_WriteData, total=False):
+    encoding: Literal["utf8", "base64"]
+    expectedVersion: str
+
+
+class ResourceTransfer(TypedDict):
+    source: str
+    destination: str
+
+
+class ResourceRemove(ResourcePath):
+    expectedVersion: str
+
+
+class ResourceExport(ResourcePath):
+    id: str
+
+
+_Item = TypeVar("_Item")
+_Batch = _Item | Sequence[_Item]
+
+
+class Resources:
+    """Project queries through the invoking Agent's grant, only in that tool callback.
+
+    A single relative path or a sequence returns the same ordered items envelope.
+    Check each item's ok flag. A batch can partly succeed. For indexed pages use next as offset with the
+    same revision. An indexing or stale snapshot cannot prove absence.
+    """
+
+    def __init__(self, task: Task):
+        self._task = task
+        self._thread = get_ident()
+
+    def _query(self, op, **args):
+        task = self._task
+        task.check_cancelled()
+        if self._thread != get_ident() or task._closed or task._resources is None:
+            raise PluginError("resource_service_unavailable")
+        return task._resources(task, dict(op=op, **args))
+
+    @staticmethod
+    def _paths(paths):
+        return [paths] if isinstance(paths, str) else list(paths)
+
+    def stat(self, paths):
+        return self._query("stat", paths=self._paths(paths))
+
+    def exists(self, paths):
+        return self._query("exists", paths=self._paths(paths))
+
+    def read(self, paths, *, encoding="utf8"):
+        return self._query("read", paths=self._paths(paths), encoding=encoding)
+
+    def list(self, root=".", **options):
+        return self._query("list", root=root, **options)
+
+    def search(self, root=".", **options):
+        return self._query("search", root=root, **options)
+
+    def search_text(self, keyword: str, *, root: str = ".", limit: int | None = None):
+        """Search literal text. Inspect matches and complete in the response."""
+        options = {} if limit is None else {"limit": limit}
+        return self._query("searchText", root=root, keyword=keyword, **options)
+
+    def _apply(self, op, items):
+        values = [items] if isinstance(items, (str, dict)) else list(items)
+        if op in ("createDirectory", "importAttachment"):
+            values = [{"path": item} if isinstance(item, str) else item for item in values]
+        return self._query(op, items=values)
+
+    def write(self, items: _Batch[ResourceWrite]):
+        """Omit expectedVersion to create. Use the read version to replace."""
+        return self._apply("write", items)
+
+    def create_directory(self, items: _Batch[str | ResourcePath]):
+        return self._apply("createDirectory", items)
+
+    def copy(self, items: _Batch[ResourceTransfer]):
+        return self._apply("copy", items)
+
+    def move(self, items: _Batch[ResourceTransfer]):
+        return self._apply("move", items)
+
+    def remove(self, items: _Batch[ResourceRemove]):
+        """Remove versioned files or empty directories. Obtain directory versions from stat."""
+        return self._apply("remove", items)
+
+    def import_attachment(self, items: _Batch[str | ResourcePath]):
+        return self._apply("importAttachment", items)
+
+    def export_attachment(self, items: _Batch[ResourceExport]):
+        """Save an attachment imported during this invocation to a new project path."""
+        return self._apply("exportAttachment", items)
+
+
 class ToolContext:
     """One Agent invocation, bound to the caller's scope and session.
 
@@ -63,6 +169,7 @@ class ToolContext:
         self.plugin_path = _path(payload["plugin_path"])
         self.package_path = _path(payload["package_path"])
         self._task = task
+        self.resources = Resources(task)
 
     def get_project_path(self) -> Path:
         """Return the calling project's root or fail in global scope."""

@@ -293,13 +293,35 @@
   }
 
   async function query(name, args = {}) {
-    if (!["resource.files", "session.references", "plugin.workspace"].includes(name))
+    if (!["resource.files", "resource.query", "session.references", "plugin.workspace"].includes(name))
       throw new TypeError("不支持此工作台查询");
     const input = snapshot(args);
     if (!object(input)) throw new TypeError("查询参数必须是 JSON 对象");
     return request({op: "query", name, args: input});
   }
 
+  const resourcePaths = (op, paths, encoding) => query("resource.query", {
+    op, paths:typeof paths === "string" ? [paths] : paths, ...(encoding ? {encoding} : {})
+  });
+  const resources = Object.freeze({
+    stat: paths => resourcePaths("stat", paths),
+    exists: paths => resourcePaths("exists", paths),
+    read: (paths, encoding="utf8") => resourcePaths("read", paths, encoding),
+    list: (root=".", options={}) => query("resource.query", {...options, root, op:"list"}),
+    search: (root=".", options={}) => query("resource.query", {...options, root, op:"search"}),
+    searchText: (keyword, options={}) => query("resource.query", {...options, keyword, op:"searchText"}),
+    async watch(callback) {
+      if (typeof callback !== "function") throw new TypeError("请提供文件树变化回调");
+      // Share the existing workspace subscription. A session or settings
+      // change alone carries no file-tree revision.
+      let previous;
+      return listen(null, ({resourceRevision}) => {
+        if (!Number.isSafeInteger(resourceRevision) || resourceRevision === previous) return;
+        previous = resourceRevision;
+        return callback({revision:resourceRevision});
+      });
+    }
+  });
   const workspace = () => query("plugin.workspace");
   async function lookup(key) {
     if (typeof key !== "string" || !key) throw new TypeError("请提供插件 ID 或名称");
@@ -319,22 +341,60 @@
   let fileKeys = [], fileActions = null, operation;
   const commitListeners = new Set();
   const fileRequest = args => request({op:"command", name:"file.document", args});
-  let agentOperation;
-  function fileEvent(event) {
-    if (closed || !object(event)) return;
-    if (event.type === "agent") {
-      const handler = agentOperation;
+  // One opt-in callback and one set of outstanding requests per document.
+  // A late promise must never settle a later registration or a different tab.
+  function operationPort(send, observe) {
+    let handler;
+    const running = new Map();
+    function revoke() {
+      handler = undefined;
+      for (const control of running.values()) control.abort();
+      running.clear();
+    }
+    function dispatch(event) {
+      if (closed || !object(event)) return;
+      const id = event.request;
+      if (event.type === "agentCancel") {
+        running.get(id)?.abort();
+        running.delete(id);
+        return;
+      }
+      if (event.type !== "agent" || !handler || running.has(id)) return;
+      const control = new AbortController(), callback = handler;
+      running.set(id, control);
       Promise.resolve().then(() => {
-        if (closed || !handler || handler !== agentOperation) throw Error("page_expired");
-        return handler(event.operation,event.payload);
+        if (control.signal.aborted || closed || callback !== handler) throw gone();
+        return callback(event.operation, event.payload, control.signal);
       }).then(result => {
         if (!object(result) || typeof result.ok !== "boolean") throw Error("invalid_page_response");
         return JSON.parse(JSON.stringify(result));
-      }).catch(error => ({ok:false,error:String(error.message || error)}))
-        .then(result => { if (!closed) return fileRequest({op:"agentResult",request:event.request,result}); })
-        .catch(error => { if (!closed) console.error(error); });
-      return;
+      }).catch(error => ({ok:false,error:String(error?.message || error)}))
+        .then(result => {
+          if (closed || control.signal.aborted || running.get(id) !== control) return;
+          running.delete(id);
+          return send({op:"agentResult", request:id, result});
+        }).catch(error => { if (!closed) console.error(error); });
     }
+    async function register(callback) {
+      if (typeof callback !== "function" || handler) throw new TypeError("需要唯一的页面操作处理函数");
+      const registration = (...args) => callback(...args);
+      handler = registration;
+      try { await observe(dispatch); await send({op:"agent",enabled:true}); }
+      catch (error) { if (handler === registration) revoke(); throw error; }
+      return async () => {
+        if (handler !== registration) return;
+        revoke();
+        if (!closed) await send({op:"agent",enabled:false});
+      };
+    }
+    return {dispatch,register,revoke};
+  }
+  const pagePort = operationPort(args => request({op:"command",name:"page.agent",args}),
+    dispatch => subscribe("page.operation",dispatch));
+  const filePort = operationPort(fileRequest, () => observeFile());
+  function fileEvent(event) {
+    if (closed || !object(event)) return;
+    if (event.type === "agent" || event.type === "agentCancel") return filePort.dispatch(event);
     if (event.type === "commit") {
       for (const callback of [...commitListeners]) deliver(callback,event);
     } else if (event.type === "operation") {
@@ -367,17 +427,7 @@
       fileKeys = result.bindings;
       return result;
     },
-    async onAgentOperation(callback) {
-      if (typeof callback !== "function" || agentOperation) throw new TypeError("需要唯一的页面操作处理函数");
-      agentOperation = callback;
-      try { await observeFile(); await fileRequest({op:"agent",enabled:true}); }
-      catch (error) { if (agentOperation === callback) agentOperation = undefined; throw error; }
-      return async () => {
-        if (agentOperation !== callback) return;
-        agentOperation = undefined;
-        if (!closed) await fileRequest({op:"agent",enabled:false});
-      };
-    },
+    onAgentOperation: filePort.register,
     async onOperation(callback) {
       if (typeof callback !== "function" || operation) throw new TypeError("需要唯一的文件操作处理函数");
       operation = callback;
@@ -511,6 +561,8 @@
     window.removeEventListener("wheel", wheel);
     fileActions = null;
     operation = undefined;
+    pagePort.revoke();
+    filePort.revoke();
     commitListeners.clear();
     actions.clear();
     revealListeners.clear();
@@ -532,7 +584,8 @@
   window.addEventListener("pagehide", close);
   window.addEventListener("unload", close);
   Object.defineProperty(window, "arcane", {value: Object.freeze({
-    query, startTask, file,
+    query, startTask, file, resources,
+    page: Object.freeze({onAgentOperation: pagePort.register}),
     language: Object.freeze({current:readLanguage, onChanged:observeLanguage}),
     settings: Object.freeze({
       read: key => request({op:"query",name:"settings.read."+key,args:{op:"read"}}),

@@ -1,0 +1,8 @@
+{
+  "example.hello.cpp.Name": "Hello ArcaneNexus · C++",
+  "example.hello.cpp.Category": "SDK 示例",
+  "example.hello.cpp.Description": "将 24 位 RGB 数值转换成十六进制颜色。",
+  "example.hello.cpp.Usage": "在项目会话中询问 RGB 整数对应的颜色。",
+  "example.hello.cpp.Convert": "正在转换颜色",
+  "example.hello.cpp.Invalid": "请输入 0 到 16777215 之间的整数。"
+}

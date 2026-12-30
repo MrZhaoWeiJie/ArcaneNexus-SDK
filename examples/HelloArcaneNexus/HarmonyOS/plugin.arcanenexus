@@ -1,0 +1,29 @@
+{
+  "id": "example.hello.native",
+  "name": "Hello ArcaneNexus · ArkUI",
+  "category": "工作台",
+  "description": "通过 ArkUI 节点展示色块和批注回跳，附带只读文件页。",
+  "usage": "从＋打开色板，右键标签切换颜色或批注。也可打开 UTF-8 编码的 .anxcard 文件。",
+  "author": "ArcaneNexus",
+  "version": "1.0.0-alpha.3",
+  "sdkVersion": 1,
+  "runtime": "native",
+  "platforms": [
+    "HarmonyOS"
+  ],
+  "module": "libHelloArkUI.so",
+  "fileHandlers": [
+    {
+      "id": "text",
+      "name": "Hello ArcaneNexus · Text",
+      "page": "example.hello.native.text",
+      "extensions": [
+        ".anxcard"
+      ],
+      "sources": [
+        "project",
+        "attachment"
+      ]
+    }
+  ]
+}

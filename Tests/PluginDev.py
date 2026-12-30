@@ -86,7 +86,7 @@ class PluginDev(unittest.TestCase):
         for filename in ("main.cpp", "CMakeLists.txt"):
             self.assertIn(manifest["id"], (self.source / filename).read_text(encoding="utf-8"))
 
-    @unittest.skipUnless((SDK / "examples/NativeCard").is_dir(), "需要鸿蒙原生页面示例")
+    @unittest.skipUnless((SDK / "examples/HelloArcaneNexus/HarmonyOS").is_dir(), "需要鸿蒙原生页面示例")
     def test_new_arkui(self):
         options = ("--template", "arkui", "--language", "cpp", "--platform", "harmonyos")
         self.cli("new", self.source, *options, "--runtime", "native-process", ok=False)
@@ -94,21 +94,25 @@ class PluginDev(unittest.TestCase):
         manifest = json.loads((self.source / "plugin.arcanenexus").read_bytes())
         self.assertTrue(manifest["id"].startswith("plugin."))
         self.assertEqual((manifest["name"], manifest["author"]), (self.source.name, ""))
+        self.assertEqual(manifest["module"], "libHelloArkUI.so")
+        self.assertIn("arcane_harmony_plugin(HelloArkUI ", (self.source / "CMakeLists.txt").read_text(encoding="utf-8"))
         self.assertIn("ARCANE_PACKAGE_ID", (self.source / "Card.cpp").read_text(encoding="utf-8"))
+        self.assertTrue((self.source / "Palette.h").is_file())
+        self.assertEqual(manifest["fileHandlers"][0]["page"], manifest["id"] + ".text")
 
-    @unittest.skipUnless((SDK / "examples/ShotCards").is_dir(), "需要 Windows 原生示例")
+    @unittest.skipUnless((SDK / "examples/HelloArcaneNexus/Windows").is_dir(), "需要 Windows 原生示例")
     def test_new_winui(self):
         self.cli("new", self.source, "--template", "winui", "--language", "cpp", "--platform", "windows")
         manifest = json.loads((self.source / "plugin.arcanenexus").read_bytes())
-        code = (self.source / "ShotCards.cpp").read_text(encoding="utf-8")
-        self.assertNotIn("example.sdk.shots", code)
+        code = (self.source / "HelloWinUI.cpp").read_text(encoding="utf-8")
+        self.assertNotIn("example.hello.native", code)
         self.assertIn(json.dumps(manifest["id"]), code)
-        self.assertIn(json.dumps(manifest["id"] + ".usage"), code)
+        self.assertIn("ARCANE_PLUGIN_NATIVE_PAGES_V1", code)
+        self.assertTrue((self.source / "Palette.h").is_file())
+        self.assertEqual(manifest["fileHandlers"][0]["page"], manifest["id"] + ".text")
         for file in manifest["localization"]["resources"].values():
             strings = json.loads((self.source / file).read_bytes())
             self.assertEqual(strings[manifest["textKey"] + ".Name"], self.source.name)
-            [menu] = [key for key in strings if key.startswith("Workbench.Menu.Help.")]
-            self.assertIn(json.dumps(menu), code)
 
     def test_identity_belongs_to_project(self):
         other = self.root / "另一个目录" / self.source.name
@@ -165,10 +169,11 @@ class PluginDev(unittest.TestCase):
         self.assertIn("ArcaneNexus", result["result"]["message"])
 
     def test_localized_package(self):
-        self.cli("pack", SDK / "examples/RenderRoutesPython", self.output)
+        self.cli("pack", SDK / "examples/HelloArcaneNexus", self.output)
         with zipfile.ZipFile(self.output) as package:
             self.assertEqual(set(package.namelist()),
-                             {"plugin.arcanenexus","main.py","Locales/en-US.json","Locales/zh-CN.json"})
+                             {"plugin.arcanenexus","main.py","Web/index.html","Web/main.js","Web/style.css",
+                              "Locales/en-US.json","Locales/zh-CN.json"})
             package.extractall(self.source)
         path = self.source / "plugin.arcanenexus"
         data = json.loads(path.read_bytes())
@@ -258,6 +263,27 @@ class PluginDev(unittest.TestCase):
                     with zipfile.ZipFile(output) as package:
                         self.assertEqual(json.loads(package.read(manifest.name)), data)
                         self.assertEqual(package.read(module), b"module bytes")
+
+    def test_pack_standalone_window(self):
+        self.source.mkdir()
+        manifest = self.source / "plugin.arcanenexus"
+        base = dict(id="example.window", name="Window", version="1.0.0", sdkVersion=1,
+                    runtime="native", module="Window.dll", platforms=["Windows"],
+                    option="--example.view", dataDirectory="Example")
+        for number, change in enumerate(({}, {"option": ""}, {"dataDirectory": ""},
+                {"option": "--."}, {"option": "--view arg"}, {"dataDirectory": "../data"},
+                {"dataDirectory": "NUL.txt"}, {"runtime": "native-process"},
+                {"module": "libWindow.so", "platforms": ["HarmonyOS"]})):
+            with self.subTest(change=change):
+                data = dict(base, **change)
+                manifest.write_text(json.dumps(data), encoding="utf-8")
+                (self.source / data["module"]).write_bytes(b"module bytes")
+                output = self.root / f"{number}.arcplugin"
+                self.cli("pack", self.source, output, ok=not change)
+                self.assertEqual(output.exists(), not change)
+                if not change:
+                    with zipfile.ZipFile(output) as package:
+                        self.assertEqual(json.loads(package.read(manifest.name)), base)
 
     def test_no_execution_or_accidental_inclusion(self):
         self.cli("new", self.source, *PYTHON_WINDOWS)

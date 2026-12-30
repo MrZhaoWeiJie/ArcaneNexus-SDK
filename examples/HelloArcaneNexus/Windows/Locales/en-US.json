@@ -1,0 +1,6 @@
+{
+  "Workbench.Plugin.HelloArcaneNexus.Name": "Hello ArcaneNexus · WinUI",
+  "Workbench.Plugin.HelloArcaneNexus.Category": "SDK examples",
+  "Workbench.Plugin.HelloArcaneNexus.Description": "Draw a native color swatch with Windows Composition.",
+  "Workbench.Plugin.HelloArcaneNexus.Usage": "Open the native view from +."
+}

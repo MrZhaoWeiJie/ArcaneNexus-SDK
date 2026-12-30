@@ -1,0 +1,8 @@
+{
+  "example.hello.ts.Name": "Hello ArcaneNexus · TypeScript",
+  "example.hello.ts.Category": "SDK 示例",
+  "example.hello.ts.Description": "将 24 位 RGB 数值转换成十六进制颜色。",
+  "example.hello.ts.Usage": "在项目会话中询问 RGB 整数对应的颜色。",
+  "example.hello.ts.Convert": "正在转换颜色",
+  "example.hello.ts.Invalid": "请输入 0 到 16777215 之间的整数。"
+}

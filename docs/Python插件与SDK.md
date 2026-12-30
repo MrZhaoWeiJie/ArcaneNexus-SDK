@@ -63,7 +63,7 @@ def count_frames(context: anx.ToolContext, args: dict):
 
 工具默认只供项目会话使用。设置 `project_only=False` 时也向全局会话登记。同步回调在后台执行，`anx.ToolContext` 提供本次调用的 `plugin_id`、`scope`、`session_id`、`call_id` 和安装目录 `package_path`。项目根目录 `project_path` 和本插件的项目数据目录 `plugin_path` 在全局会话中均为 `None`。工具没有发起页或窗口系统快照。用 `context.report(0.5, "正在核对帧号")` 报告进度，耗时步骤之间调用 `context.check_cancelled()`，为外部 I/O 设置超时。不要把部署路径或访问凭据设为模型参数。
 
-启用时统一登记工具。会话选择「请求批准」或「帮我批准」时，插件调用须经审批。选择「完全访问」时，Agent 可直接调用已获授权的工具。停用会撤回登记并请求取消在途调用。重新启用后，旧请求不能使用新登记的回调。可用开发包中的 `examples/ShotLedger` [验证完整流程](Python插件快速开发.md)。
+启用时统一登记工具。会话选择「请求批准」或「帮我批准」时，插件调用须经审批。选择「完全访问」时，Agent 可直接调用已获授权的工具。停用会撤回登记并请求取消在途调用。重新启用后，旧请求不能使用新登记的回调。可用开发包中的 `examples/HelloArcaneNexus` [验证完整流程](Python插件快速开发.md)。
 
 ## 从原型开始
 
@@ -173,7 +173,7 @@ result = list(palette.apply(image).pixels)
 assert result == [40, 100, 120, 255]
 ```
 
-作者在入口脚本调用 `plugin.publish("palette", Palette(), version=1)` 即可公开一个根对象。脚本通过 `app.plugins.catalog()` 查看目录，用 `app.plugins.describe(插件ID)` 或 `app.plugins.stubs(插件ID)` 查看类型或生成存根。对象属于本次运行及当前插件实例，重新启用后需重新获取。跨进程传递 JSON、原始字节和具有代次的对象引用。清单声明对象服务后，可用 `app.plugins.service("example.routes/1", provider="example.routes.ts").routes.echo("夜航")` 按契约获取对象，只有一个候选时可省略 `provider`。服务有多个候选且未指定时返回歧义错误。
+作者在入口脚本调用 `plugin.publish("palette", Palette(), version=1)` 即可公开一个根对象。脚本通过 `app.plugins.catalog()` 查看目录，用 `app.plugins.describe(插件ID)` 或 `app.plugins.stubs(插件ID)` 查看类型或生成存根。对象属于本次运行及当前插件实例，重新启用后需重新获取。跨进程传递 JSON、原始字节和具有代次的对象引用。清单声明对象服务后，可用 `app.plugins.service("example.palette/1", provider="example.provider.ts").colors.hex(255)` 按契约获取对象，只有一个候选时可省略 `provider`。服务有多个候选且未指定时返回歧义错误。
 
 项目模式使用内置解释器及共享库。通过 `app.project.read(path)` 得到 data 和 version，更新文件时把原版本传给 `app.project.write(path, data, expected_version)`。本机模式可从设置里选择环境，也能使用当前系统用户的文件、命令和网络。`app.report(text)` 用于报告进度。`app.publish(name, frame, show=True)` 主动保存并请求向模型展示图像。脚本可自行决定取帧次数、计算和交付内容。
 

@@ -6,9 +6,9 @@
 
 **玄枢是免费的桌面 AI 工作台。** 你可以把一个函数注册给 Agent，也可以把整套工作界面接进来，让用户在原处查看结果、继续提要求或随时接手。
 
-**[▶ 在 B 站观看中文演示 · 2 分 40 秒](https://www.bilibili.com/video/BV1yb2TzbEwt/)**　从「＋」打开插件视口，在同一页里和 AI 调整画面、批注细节。
+**[▶ 在 B 站观看 alpha.3 演示 · 1 分 12 秒](https://www.bilibili.com/video/BV1QR2DzhEzi/)**　GPT 自己找到了极光着色器，在 2D 画布里把极光调成冰蓝色，流速提高到原来的三倍。新版工作台还直接加载了 alpha.2 的图形工作室和浏览器插件，两款都无需重新编译。
 
-[![玄枢工作台中文演示，点击前往哔哩哔哩观看](docs/screenshots/tour-zh.jpg)](https://www.bilibili.com/video/BV1yb2TzbEwt/)
+[![玄枢免费 AI 工作台已上架微软商店，点击在 B 站观看 alpha.3 演示](docs/screenshots/tour-zh.jpg)](https://www.bilibili.com/video/BV1QR2DzhEzi/)
 
 **1.0.0-alpha.3**　Windows x64 客户端可下载。Windows WinUI 和鸿蒙 ArkUI 插件均可独立开发、编译和打包。鸿蒙客户端仍在内部测试。
 

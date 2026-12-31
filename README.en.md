@@ -6,9 +6,9 @@
 
 **ArcaneNexus is a free desktop AI workbench.** Register a single function as an agent tool, or bring in an interactive view where people can inspect the result, ask for changes and take control.
 
-**[▶ Watch the English demo on YouTube · 2 min](https://youtu.be/vQT4G9HcQ1o)** — Open a plugin from the + menu, watch an agent adjust a model and highlight a detail in the same tab.
+**[▶ Watch the alpha.3 demo on YouTube · 1:12](https://youtu.be/cbbq_vX2z9k)** · Mandarin with English captions. GPT finds an aurora shader, turns the aurora ice blue and triples its speed in the 2D canvas. The new workbench also loads the original alpha.2 Graphics Studio and Browser plugins without a rebuild.
 
-[![Watch the ArcaneNexus workbench demo on YouTube](docs/screenshots/tour-en.jpg)](https://youtu.be/vQT4G9HcQ1o)
+[![ArcaneNexus is free on the Microsoft Store. Watch the alpha.3 demo on YouTube.](docs/screenshots/tour-en.jpg)](https://youtu.be/cbbq_vX2z9k)
 
 **1.0.0-alpha.3** · Download the Windows x64 client or build and package plugins independently for Windows WinUI and HarmonyOS ArkUI. The HarmonyOS client is in private testing.
 

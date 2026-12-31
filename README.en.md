@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · **English**
 
-**[Release notes and compatibility](CHANGELOG.md) · [Windows prerelease and SDKs](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases) · [Native quickstart](docs/NativePages.md) · [Website](https://arcanenexus.cn/en/) · [Examples](examples/README.md) · [Developer guide](docs/StableAPI.md) · [MITNC-1.0](LICENSE)**
+**[Get it free from Microsoft Store](https://apps.microsoft.com/detail/9N6RLVV6TJZV?hl=en-US) · [Release notes and compatibility](CHANGELOG.md) · [Windows prerelease and SDKs](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases) · [Native quickstart](docs/NativePages.md) · [Website](https://arcanenexus.cn/en/) · [Examples](examples/README.md) · [Developer guide](docs/StableAPI.md) · [MITNC-1.0](LICENSE)**
 
 **ArcaneNexus is a free desktop AI workbench.** Register a single function as an agent tool, or bring in an interactive view where people can inspect the result, ask for changes and take control.
 
@@ -36,21 +36,22 @@ When upgrading from alpha.1, rebuild WinUI page plugins that use ABI 3. The base
 
 ## Platforms and downloads
 
-**The Windows x64 prerelease is available on GitHub for voluntary testing.** We’ll add a Microsoft Store link when the listing is available.
+**Install ArcaneNexus free from Microsoft Store on Windows.** Look for the publisher MrZhaoWeiJie. Microsoft signs the Store edition and delivers updates. GitHub prereleases follow a separate schedule, so versions can differ.
 
 | Download | Use it for |
 | --- | --- |
+| [Microsoft Store](https://apps.microsoft.com/detail/9N6RLVV6TJZV?hl=en-US) | Install and update through the Store for everyday use |
 | [Windows x64 installer](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.3/ArcaneNexus-1.0.0-alpha.3-Windows-x64-Setup.exe) | Standard installation, shortcuts and in-place upgrades |
 | [Windows x64 portable ZIP](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.3/ArcaneNexus-1.0.0-alpha.3-Windows-x64-Portable.zip) | Extract to a new writable folder and run `ArcaneNexus.exe` |
 | [Cross-platform plugin SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.3/ArcaneNexus-1.0.0-alpha.3-SDK.zip) | One package for Windows and HarmonyOS with Release libraries, examples, an agent skill and the packer |
 
-**Running ArcaneNexus?** Choose either Windows download. To update the portable edition, exit the app and extract the new ZIP to a fresh folder. Settings, credentials and conversation history stay in user and project locations when you move the program folder. The HarmonyOS client remains in private testing.
+**Running ArcaneNexus?** Choose the Store edition, GitHub installer or portable ZIP. To test the new alpha.3 interfaces, check your host version or use the GitHub prerelease above. To update the portable edition, exit the app and extract the new ZIP to a fresh folder. Settings, credentials and conversation history stay in user and project locations when you move the program folder. The HarmonyOS client remains in private testing.
 
 **Writing a plugin?** Extract the unified SDK to `SDK/` and run `python arcanenexusdev.py help new` at its root. Use the WinUI build files in `Native/Windows/` or the ArkUI build files in `Native/HarmonyOS/`. Scripts, web views and C plugins use the root SDK. Running native pages requires a matching client and device permissions.
 
 Compare `Get-FileHash -Algorithm SHA256 -LiteralPath .\filename` with the digest beside that file on GitHub. The SDK includes a per-file `MANIFEST.sha256`.
 
-The Windows installer is unsigned. Windows may warn about the publisher or block it. GitHub’s automatic Source code archives contain the tagged repository. Download the full SDK above to build native plugins.
+The Windows installer on GitHub is unsigned. Windows may warn about the publisher or block it. GitHub’s automatic Source code archives contain the tagged repository. Download the full SDK above to build native plugins.
 
 **Updating the workbench**　Starting with `1.0.0-alpha.1`, standalone installations check daily. Choose **Help → Check for updates** to check manually or turn off automatic checks. Download the indicated GitHub release, save your work, quit ArcaneNexus and disconnect the browser extension. Run the new installer without uninstalling first. If you have `1.0.0-alpha`, download the first update manually. Microsoft Store installations update through the Store.
 

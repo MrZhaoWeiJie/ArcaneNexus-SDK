@@ -2,7 +2,7 @@
 
 **简体中文** · [English](README.en.md)
 
-**[版本更新与兼容说明](CHANGELOG.md)　·　[下载 Windows 预发布版和 SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases)　·　[原生插件快速开始](docs/NativePages.md)　·　[官网](https://arcanenexus.cn/)　·　[插件示例](examples/README.md)　·　[开发指南](docs/StableAPI.md)　·　[MITNC-1.0](LICENSE)**
+**[Microsoft Store 免费安装](https://apps.microsoft.com/detail/9N6RLVV6TJZV?hl=zh-CN)　·　[版本更新与兼容说明](CHANGELOG.md)　·　[下载 Windows 预发布版和 SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases)　·　[原生插件快速开始](docs/NativePages.md)　·　[官网](https://arcanenexus.cn/)　·　[插件示例](examples/README.md)　·　[开发指南](docs/StableAPI.md)　·　[MITNC-1.0](LICENSE)**
 
 **玄枢是免费的桌面 AI 工作台。** 你可以把一个函数注册给 Agent，也可以把整套工作界面接进来，让用户在原处查看结果、继续提要求或随时接手。
 
@@ -36,21 +36,22 @@
 
 ## 平台与下载
 
-**GitHub 上的 Windows x64 预发布版供自愿测试。** 商店版开放后，我们会补上 Microsoft Store 下载链接。
+**Windows 用户可以从 Microsoft Store 免费安装玄枢。** 请核对发布者为 MrZhaoWeiJie。商店版由微软签名并通过商店更新。GitHub 预发布版单独发布，两个渠道的版本可能不同。
 
 | 选择下载 | 用途 |
 | --- | --- |
+| [Microsoft Store 商店版](https://apps.microsoft.com/detail/9N6RLVV6TJZV?hl=zh-CN) | 由商店安装和更新，适合日常使用 |
 | [Windows x64 安装版](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.3/ArcaneNexus-1.0.0-alpha.3-Windows-x64-Setup.exe) | 常规安装、创建快捷方式和原位升级 |
 | [Windows x64 免安装 ZIP](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.3/ArcaneNexus-1.0.0-alpha.3-Windows-x64-Portable.zip) | 解压到新的可写文件夹后运行 `ArcaneNexus.exe`，数据仍保存在用户和项目目录 |
 | [跨平台插件 SDK](https://github.com/MrZhaoWeiJie/ArcaneNexus-SDK/releases/download/v1.0.0-alpha.3/ArcaneNexus-1.0.0-alpha.3-SDK.zip) | Windows 和鸿蒙共用一个开发包，含两端 Release 接口、示例、Skill 和打包工具 |
 
-**只需要运行工作台时**，在上表前两项中任选一个。升级免安装版请先退出工作台，把新版解压到新的文件夹。免安装版不会把个人设置、凭据和历史会话随程序目录迁移。鸿蒙客户端仍在内部测试。
+**只需要运行工作台时**，可选商店版、GitHub 安装版或免安装 ZIP。需要测试 alpha.3 新接口时，请核对宿主版本，或直接下载上表中的 GitHub 预发布版。升级免安装版请先退出工作台，把新版解压到新的文件夹。免安装版不会把个人设置、凭据和历史会话随程序目录迁移。鸿蒙客户端仍在内部测试。
 
 **开发插件时**，把统一 SDK 解压到 `SDK/`。在根目录运行 `python arcanenexusdev.py help new`。WinUI 的配套构建文件在 `Native/Windows/`，ArkUI 的在 `Native/HarmonyOS/`。脚本、Web 页面和普通 C 接口继续使用根目录。运行原生页面需要对应的客户端和设备权限。
 
 可用 `Get-FileHash -Algorithm SHA256 -LiteralPath .\文件名` 和 GitHub 发布页上同名文件的摘要核对下载。SDK 内含逐文件校验清单 `MANIFEST.sha256`。
 
-Windows 安装程序尚未进行代码签名，系统可能提示未知发布者或阻止运行。GitHub 自动生成的 Source code 只包含标签对应的仓库源码，开发原生插件请下载上表中的完整 SDK。
+GitHub 上的 Windows 安装程序尚未进行代码签名，系统可能提示未知发布者或阻止运行。GitHub 自动生成的 Source code 只包含标签对应的仓库源码，开发原生插件请下载上表中的完整 SDK。
 
 **更新工作台**　从 `1.0.0-alpha.1` 开始，独立安装版每天自动检查一次，也可在「帮助 → 检查更新」手动查询或关闭自动检查。找到新版后，前往 GitHub 下载对应版本，保存工作、退出玄枢并断开浏览器连接，直接运行新版安装程序。无需先卸载。`1.0.0-alpha` 用户第一次升级需手动下载。Microsoft Store 安装版通过商店更新。
 
